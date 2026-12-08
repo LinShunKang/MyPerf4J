@@ -107,4 +107,4 @@ Thanks JetBrains support provided by [OpenSourceSupport](https://www.jetbrains.c
 * [TProfiler](https://github.com/alibaba/TProfiler)
 
 ## More Information
-For more information about the project, please read [https://github.com/LinShunKang/MyPerf4J/wiki/English-Doc](https://github.com/LinShunKang/MyPerf4J/wiki/English-Doc).
+For more information about the project, please read [here](https://github.com/LinShunKang/MyPerf4J/wiki/English-Doc).

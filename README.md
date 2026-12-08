@@ -120,4 +120,4 @@ MyPerf4J 是受以下项目启发而来：
 * [TProfiler](https://github.com/alibaba/TProfiler)
 
 ## 更多信息
-想更深入的了解 MyPerf4J？请看 [https://github.com/LinShunKang/MyPerf4J/wiki/Chinese-Doc](https://github.com/LinShunKang/MyPerf4J/wiki/Chinese-Doc)。
+想更深入的了解 MyPerf4J？请看 [这里](https://github.com/LinShunKang/MyPerf4J/wiki/Chinese-Doc)。
