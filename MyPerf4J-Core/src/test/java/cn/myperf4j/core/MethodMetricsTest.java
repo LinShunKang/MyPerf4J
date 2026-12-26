@@ -67,6 +67,7 @@ public class MethodMetricsTest {
 
         Assertions.assertEquals(1, methodMetrics.getMinTime());
         assert methodMetrics.getAvgTime() == 1D;
+        Assertions.assertEquals(0.0D, methodMetrics.getStdDev());
         Assertions.assertEquals(1, methodMetrics.getTP50());
         Assertions.assertEquals(1, methodMetrics.getTP90());
         Assertions.assertEquals(1, methodMetrics.getTP95());
@@ -134,6 +135,30 @@ public class MethodMetricsTest {
         Assertions.assertEquals(5, methodMetrics.getTP9999());
         Assertions.assertEquals(6, methodMetrics.getTP100());
         Assertions.assertEquals(methodMetrics.getTP100(), methodMetrics.getMaxTime());
+    }
+
+    @Test
+    public void testOutThresholdUnevenDistribution() {
+        final Recorder lowThresholdRec = DefaultRecorder.getInstance(2, 128, 32);
+        recordRecords(lowThresholdRec, 10L, 9000);
+        recordRecords(lowThresholdRec, 200L, 900);
+        recordRecords(lowThresholdRec, 1000L, 99);
+        recordRecords(lowThresholdRec, 5000L, 1);
+
+        final long startMillis = System.currentTimeMillis();
+        final MethodTag methodTag = MethodTag.getGeneralInstance("", "Test", "Api", "slowTail", "");
+        final MethodMetrics metrics = calMetrics(lowThresholdRec, methodTag, startMillis, startMillis + 1000);
+
+        Assertions.assertEquals(10, metrics.getMinTime());
+        Assertions.assertEquals(5000, metrics.getMaxTime());
+        Assertions.assertEquals(10, metrics.getTP50());
+        Assertions.assertEquals(10, metrics.getTP90());
+        Assertions.assertEquals(200, metrics.getTP95());
+        Assertions.assertEquals(200, metrics.getTP99());
+        Assertions.assertEquals(1000, metrics.getTP999());
+        Assertions.assertEquals(1000, metrics.getTP9999());
+        Assertions.assertEquals(5000, metrics.getTP100());
+        Assertions.assertFalse(Double.isNaN(metrics.getStdDev()));
     }
 
     @Test
