@@ -14,6 +14,8 @@ public class Recorders {
 
     private volatile boolean writing;
 
+    private volatile boolean needsReset;
+
     private volatile long startTime;
 
     private volatile long stopTime;
@@ -44,6 +46,10 @@ public class Recorders {
         this.writing = writing;
     }
 
+    public void setNeedsReset(boolean needsReset) {
+        this.needsReset = needsReset;
+    }
+
     public long getStartTime() {
         return startTime;
     }
@@ -68,6 +74,13 @@ public class Recorders {
             if (recorder != null) {
                 recorder.resetRecord();
             }
+        }
+        needsReset = false;
+    }
+
+    public void resetIfNeeded() {
+        if (needsReset) {
+            resetRecorder();
         }
     }
 

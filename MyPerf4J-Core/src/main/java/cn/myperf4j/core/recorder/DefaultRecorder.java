@@ -6,8 +6,6 @@ import cn.myperf4j.base.util.concurrent.AtomicIntHashCounter;
 import cn.myperf4j.base.util.concurrent.IntHashCounter;
 import cn.myperf4j.base.util.concurrent.SimpleAtomicIntArray;
 
-import java.util.concurrent.atomic.AtomicInteger;
-
 /**
  * Created by LinShunkang on 2018/3/13
  */
@@ -19,14 +17,13 @@ public final class DefaultRecorder extends Recorder {
 
     private final IntHashCounter timingHashCounter;
 
-    private final AtomicInteger diffCount;
+    private volatile boolean hasRecord;
 
     private DefaultRecorder(int methodTagId, int mostTimeThreshold, int outThresholdCount) {
         super(methodTagId);
         this.mostTimeThreshold = mostTimeThreshold;
         this.timingArr = new SimpleAtomicIntArray(mostTimeThreshold);
         this.timingHashCounter = new AtomicIntHashCounter(outThresholdCount);
-        this.diffCount = new AtomicInteger(0);
     }
 
     @Override
@@ -37,11 +34,13 @@ public final class DefaultRecorder extends Recorder {
 
         final int elapsedTime = (int) ((endNanoTime - startNanoTime) / 1_000_000);
         if (elapsedTime < mostTimeThreshold) {
-            if (timingArr.getAndIncrement(elapsedTime) <= 0) {
-                diffCount.incrementAndGet();
-            }
-        } else if (timingHashCounter.getAndIncrement(elapsedTime) <= 0) {
-            diffCount.incrementAndGet();
+            timingArr.getAndIncrement(elapsedTime);
+        } else {
+            timingHashCounter.getAndIncrement(elapsedTime);
+        }
+
+        if (!hasRecord) {
+            hasRecord = true;
         }
     }
 
@@ -52,21 +51,21 @@ public final class DefaultRecorder extends Recorder {
 
     @Override
     public int getDiffCount() {
-        return diffCount.get();
+        return hasRecord ? mostTimeThreshold + timingHashCounter.size() : 0;
     }
 
     @Override
     public void resetRecord() {
-        if (hasRecord()) {
+        if (hasRecord) {
             timingArr.reset();
             timingHashCounter.reset();
-            diffCount.set(0);
+            hasRecord = false;
         }
     }
 
     @Override
     public boolean hasRecord() {
-        return diffCount.get() > 0;
+        return hasRecord;
     }
 
     public static DefaultRecorder getInstance(int methodTagId, int mostTimeThreshold, int outThresholdCount) {

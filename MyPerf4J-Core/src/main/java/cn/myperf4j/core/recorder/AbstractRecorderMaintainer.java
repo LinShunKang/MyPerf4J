@@ -121,6 +121,7 @@ public abstract class AbstractRecorderMaintainer implements Scheduler {
         lastRecorders.setStartTime(lastTimeSliceStartTime);
         lastRecorders.setStopTime(lastTimeSliceStartTime + millTimeSlice);
         lastRecorders.setWriting(false);
+        lastRecorders.setNeedsReset(true);
         this.curRecorders = nextRecorders(lastTimeSliceStartTime, millTimeSlice);
         return lastRecorders;
     }
@@ -133,7 +134,7 @@ public abstract class AbstractRecorderMaintainer implements Scheduler {
         nextRecorders.setStartTime(lastTimeSliceStartTime + millTimeSlice);
         nextRecorders.setStopTime(lastTimeSliceStartTime + 2 * millTimeSlice);
         nextRecorders.setWriting(true);
-        nextRecorders.resetRecorder();
+        nextRecorders.resetIfNeeded();
         return nextRecorders;
     }
 
@@ -207,6 +208,10 @@ public abstract class AbstractRecorderMaintainer implements Scheduler {
                 Logger.error("ExportMetricsTask.run() error", t);
             } finally {
                 metricsExporter.afterProcess(epochStartMillis, epochStartMillis, epochEndMillis);
+                if (!lastRecorders.isWriting()) {
+                    lastRecorders.resetIfNeeded();
+                }
+
                 final long cost = System.currentTimeMillis() - start;
                 Logger.debug("ExportMetricsTask.run() finished!!! cost: " + cost + "ms");
             }
