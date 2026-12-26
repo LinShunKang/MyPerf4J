@@ -1,6 +1,7 @@
 package cn.myperf4j.base.algorithm.trie;
 
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * A trie tree abstraction. Trie is an R way tree that is designed for efficient string searches.
@@ -68,6 +69,16 @@ public interface Trie<T> {
      * @throws IllegalArgumentException if {@code key} is {@code null} or empty string
      */
     List<T> prefixList(String key);
+
+    /**
+     * Returns {@code true} if any matched prefix value of {@code key} satisfies {@code predicate},
+     * short-circuiting from shortest to longest prefix without allocating intermediate collections.
+     *
+     * @param key       the key to search
+     * @param predicate the predicate tested against each matched prefix value
+     * @return {@code true} if any prefix value matches {@code predicate}, {@code false} otherwise
+     */
+    boolean anyPrefixMatch(String key, Predicate<T> predicate);
 
     /**
      * Removes the value associated with specific key.

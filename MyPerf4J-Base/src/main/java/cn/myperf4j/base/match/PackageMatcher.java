@@ -3,7 +3,6 @@ package cn.myperf4j.base.match;
 import cn.myperf4j.base.algorithm.trie.CharArrayTrie;
 import cn.myperf4j.base.algorithm.trie.Trie;
 import cn.myperf4j.base.util.StrMatchUtils;
-import cn.myperf4j.base.util.collections.ListUtils;
 
 import java.util.Collection;
 import java.util.List;
@@ -42,17 +41,7 @@ public class PackageMatcher {
     }
 
     public boolean isMatch(String packageName) {
-        final List<PackagePredicates> predicatesList = trie.prefixList(packageName);
-        if (ListUtils.isEmpty(predicatesList)) {
-            return false;
-        }
-
-        for (PackagePredicates predicates : predicatesList) {
-            if (predicates.isMatch(packageName)) {
-                return true;
-            }
-        }
-        return false;
+        return trie.anyPrefixMatch(packageName, predicates -> predicates.isMatch(packageName));
     }
 
     private static class PackagePredicates {

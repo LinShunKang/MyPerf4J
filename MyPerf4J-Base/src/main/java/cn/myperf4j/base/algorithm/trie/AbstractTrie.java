@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * The base class for all {@link Trie} instances.
@@ -138,6 +139,23 @@ abstract class AbstractTrie<T, N extends AbstractTrie.TrieNode<T, N>> implements
             }
             node = node.getNext(getChar(key, index++));
         }
+    }
+
+    @Override
+    public boolean anyPrefixMatch(String key, Predicate<T> predicate) {
+        N node = root;
+        int index = 0;
+        while (node != null) {
+            if (node.hasValue() && predicate.test(node.getValue())) {
+                return true;
+            }
+
+            if (index == key.length()) {
+                break;
+            }
+            node = node.getNext(getChar(key, index++));
+        }
+        return false;
     }
 
     @Override

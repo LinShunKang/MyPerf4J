@@ -86,6 +86,8 @@ public class CharArrayTrieTest {
         );
         Assertions.assertEquals(Arrays.asList("com", "example"), trie.prefixList("com/example/User"));
         Assertions.assertTrue(trie.prefixList("org/example/User").isEmpty());
+        Assertions.assertTrue(trie.anyPrefixMatch("com/example/service/UserService", "example"::equals));
+        Assertions.assertFalse(trie.anyPrefixMatch("org/example/User", "com"::equals));
     }
 
     @Test
