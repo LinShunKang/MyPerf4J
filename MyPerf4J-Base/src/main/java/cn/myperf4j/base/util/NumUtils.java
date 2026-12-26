@@ -9,6 +9,10 @@ public final class NumUtils {
         //empty
     }
 
+    public static boolean isPowerOfTwo(int i) {
+        return i > 0 && (i & (i - 1)) == 0;
+    }
+
     public static double getPercent(double curNum, double maxNum) {
         if (curNum > 0L && maxNum > 0L) {
             return (100D * curNum) / maxNum;
@@ -26,14 +30,14 @@ public final class NumUtils {
     }
 
     public static long composeKv(int key, int value) {
-        return ((long) value) << 32 | key;
+        return ((long) key) << 32 | (value & 0xFFFFFFFFL);
     }
 
     public static int parseKey(long kv) {
-        return (int) kv;
+        return (int) (kv >> 32);
     }
 
     public static int parseValue(long kv) {
-        return (int) (kv >> 32);
+        return (int) kv;
     }
 }

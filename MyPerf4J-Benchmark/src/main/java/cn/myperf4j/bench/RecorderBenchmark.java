@@ -1,8 +1,7 @@
 package cn.myperf4j.bench;
 
-import cn.myperf4j.core.recorder.AccurateRecorder;
+import cn.myperf4j.core.recorder.DefaultRecorder;
 import cn.myperf4j.core.recorder.Recorder;
-import cn.myperf4j.core.recorder.RoughRecorder;
 import org.openjdk.jmh.annotations.Benchmark;
 import org.openjdk.jmh.annotations.BenchmarkMode;
 import org.openjdk.jmh.annotations.Fork;
@@ -25,7 +24,7 @@ import static org.openjdk.jmh.annotations.Mode.Throughput;
  * Created by LinShunkang on 2019/10/19
  */
 @Threads(value = 8)
-@State(Scope.Thread)
+@State(Scope.Benchmark)
 @BenchmarkMode(Throughput)
 @OutputTimeUnit(MICROSECONDS)
 @Warmup(iterations = 1, time = 10, timeUnit = SECONDS)
@@ -33,24 +32,21 @@ import static org.openjdk.jmh.annotations.Mode.Throughput;
 @Fork(value = 2, jvmArgs = {"-server", "-Xmx8G", "-Xms8G", "-Xmn4G"})
 public class RecorderBenchmark {
 
-    private Recorder roughRecorder;
-
     private Recorder accurateRecorder;
 
     @Setup
     public void setup() {
-        roughRecorder = RoughRecorder.getInstance(0, 1024);
-        accurateRecorder = AccurateRecorder.getInstance(1, 1024, 64);
-    }
-
-    @Benchmark
-    public void roughRecorderBench() {
-        roughRecorder.recordTime(0L, 1000000000L);
+        accurateRecorder = DefaultRecorder.getInstance(1, 1024, 64);
     }
 
     @Benchmark
     public void accurateRecorderBench() {
-        accurateRecorder.recordTime(0L, 1000000000L);
+        accurateRecorder.recordTime(0L, 1_000_000L); //1ms
+    }
+
+    @Benchmark
+    public void accurateRecorderSlowPathBench() {
+        accurateRecorder.recordTime(0L, 2_000_000_000L); //2s
     }
 
     public static void main(String[] args) throws RunnerException {
