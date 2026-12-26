@@ -24,7 +24,7 @@ import static org.openjdk.jmh.annotations.Mode.Throughput;
  * Created by LinShunkang on 2019/10/19
  */
 @Threads(value = 8)
-@State(Scope.Thread)
+@State(Scope.Benchmark)
 @BenchmarkMode(Throughput)
 @OutputTimeUnit(MICROSECONDS)
 @Warmup(iterations = 1, time = 10, timeUnit = SECONDS)
@@ -41,7 +41,12 @@ public class RecorderBenchmark {
 
     @Benchmark
     public void accurateRecorderBench() {
-        accurateRecorder.recordTime(0L, 1000000000L);
+        accurateRecorder.recordTime(0L, 1_000_000L); //1ms
+    }
+
+    @Benchmark
+    public void accurateRecorderSlowPathBench() {
+        accurateRecorder.recordTime(0L, 2_000_000_000L); //2s
     }
 
     public static void main(String[] args) throws RunnerException {

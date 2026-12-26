@@ -14,92 +14,116 @@ import static org.openjdk.jmh.runner.options.TimeValue.seconds;
 /**
  * Created by LinShunkang on 2024/02/15
  * # JMH version: 1.37
- * # VM version: JDK 1.8.0_362, OpenJDK 64-Bit Server VM, 25.362-b09
+ * # VM version: JDK 25.0.2, Java HotSpot(TM) 64-Bit Server VM, 25.0.2+10-LTS-69
  * # VM options: -server -Xmx8G -Xms8G
  * <p>
  * 1 Thread
- * Benchmark                                     (arrayLength)   Mode  Cnt    Score    Error   Units
- * AtomicIntArrayIncrBench.fastAtomicIntArray              128  thrpt    5  233.451 ± 40.020  ops/us
- * AtomicIntArrayIncrBench.fastAtomicIntArray              256  thrpt    5  235.920 ± 32.742  ops/us
- * AtomicIntArrayIncrBench.fastAtomicIntArray              512  thrpt    5  234.977 ± 41.371  ops/us
- * AtomicIntArrayIncrBench.fastAtomicIntArray             1024  thrpt    5  234.513 ± 41.209  ops/us
- * AtomicIntArrayIncrBench.fastAtomicIntArray             2048  thrpt    5  231.613 ± 31.159  ops/us
- * AtomicIntArrayIncrBench.fastAtomicIntArray             4096  thrpt    5  205.691 ± 25.522  ops/us
- * AtomicIntArrayIncrBench.jdkIntArray                     128  thrpt    5  246.662 ± 38.844  ops/us
- * AtomicIntArrayIncrBench.jdkIntArray                     256  thrpt    5  248.282 ± 39.260  ops/us
- * AtomicIntArrayIncrBench.jdkIntArray                     512  thrpt    5  254.004 ± 47.375  ops/us
- * AtomicIntArrayIncrBench.jdkIntArray                    1024  thrpt    5  248.441 ± 40.966  ops/us
- * AtomicIntArrayIncrBench.jdkIntArray                    2048  thrpt    5  248.673 ± 39.572  ops/us
- * AtomicIntArrayIncrBench.jdkIntArray                    4096  thrpt    5  248.049 ± 37.587  ops/us
- * AtomicIntArrayIncrBench.simpleAtomicIntArray            128  thrpt    5  250.715 ± 47.570  ops/us
- * AtomicIntArrayIncrBench.simpleAtomicIntArray            256  thrpt    5  250.936 ± 46.758  ops/us
- * AtomicIntArrayIncrBench.simpleAtomicIntArray            512  thrpt    5  250.016 ± 46.566  ops/us
- * AtomicIntArrayIncrBench.simpleAtomicIntArray           1024  thrpt    5  251.621 ± 46.997  ops/us
- * AtomicIntArrayIncrBench.simpleAtomicIntArray           2048  thrpt    5  252.200 ± 52.065  ops/us
- * AtomicIntArrayIncrBench.simpleAtomicIntArray           4096  thrpt    5  251.776 ± 48.118  ops/us
+ * Benchmark                                         (arrayLength)   Mode  Cnt    Score    Error   Units
+ * AtomicIntArrayIncrBench.fastAtomicIntArray                  128  thrpt    5  761.656 ± 12.302  ops/us
+ * AtomicIntArrayIncrBench.fastAtomicIntArray                  256  thrpt    5  755.660 ± 21.133  ops/us
+ * AtomicIntArrayIncrBench.fastAtomicIntArray                  512  thrpt    5  750.416 ± 16.352  ops/us
+ * AtomicIntArrayIncrBench.fastAtomicIntArray                 1024  thrpt    5  749.810 ± 20.304  ops/us
+ * AtomicIntArrayIncrBench.fastAtomicIntArray                 2048  thrpt    5  748.945 ± 17.320  ops/us
+ * AtomicIntArrayIncrBench.fastAtomicIntArray                 4096  thrpt    5  749.547 ± 21.598  ops/us
+ * AtomicIntArrayIncrBench.jdkIntArray                         128  thrpt    5  768.563 ±  5.633  ops/us
+ * AtomicIntArrayIncrBench.jdkIntArray                         256  thrpt    5  768.476 ±  3.607  ops/us
+ * AtomicIntArrayIncrBench.jdkIntArray                         512  thrpt    5  767.363 ±  3.080  ops/us
+ * AtomicIntArrayIncrBench.jdkIntArray                        1024  thrpt    5  766.697 ±  2.092  ops/us
+ * AtomicIntArrayIncrBench.jdkIntArray                        2048  thrpt    5  765.803 ±  4.072  ops/us
+ * AtomicIntArrayIncrBench.jdkIntArray                        4096  thrpt    5  765.557 ±  2.017  ops/us
+ * AtomicIntArrayIncrBench.legacyFastAtomicIntArray            128  thrpt    5  719.842 ±  3.228  ops/us
+ * AtomicIntArrayIncrBench.legacyFastAtomicIntArray            256  thrpt    5  718.981 ±  6.736  ops/us
+ * AtomicIntArrayIncrBench.legacyFastAtomicIntArray            512  thrpt    5  719.413 ±  7.966  ops/us
+ * AtomicIntArrayIncrBench.legacyFastAtomicIntArray           1024  thrpt    5  721.033 ±  3.060  ops/us
+ * AtomicIntArrayIncrBench.legacyFastAtomicIntArray           2048  thrpt    5  721.274 ±  3.324  ops/us
+ * AtomicIntArrayIncrBench.legacyFastAtomicIntArray           4096  thrpt    5  666.991 ± 14.623  ops/us
+ * AtomicIntArrayIncrBench.simpleAtomicIntArray                128  thrpt    5  777.594 ± 10.879  ops/us
+ * AtomicIntArrayIncrBench.simpleAtomicIntArray                256  thrpt    5  780.858 ±  7.468  ops/us
+ * AtomicIntArrayIncrBench.simpleAtomicIntArray                512  thrpt    5  780.832 ±  6.748  ops/us
+ * AtomicIntArrayIncrBench.simpleAtomicIntArray               1024  thrpt    5  782.558 ±  9.051  ops/us
+ * AtomicIntArrayIncrBench.simpleAtomicIntArray               2048  thrpt    5  781.209 ± 19.016  ops/us
+ * AtomicIntArrayIncrBench.simpleAtomicIntArray               4096  thrpt    5  780.483 ±  8.573  ops/us
  * <p>
  * 2 Threads
- * Benchmark                                     (arrayLength)   Mode  Cnt    Score    Error   Units
- * AtomicIntArrayIncrBench.fastAtomicIntArray              128  thrpt    5  437.348 ± 65.116  ops/us
- * AtomicIntArrayIncrBench.fastAtomicIntArray              256  thrpt    5  443.685 ± 63.557  ops/us
- * AtomicIntArrayIncrBench.fastAtomicIntArray              512  thrpt    5  446.729 ± 71.568  ops/us
- * AtomicIntArrayIncrBench.fastAtomicIntArray             1024  thrpt    5  456.179 ± 73.681  ops/us
- * AtomicIntArrayIncrBench.fastAtomicIntArray             2048  thrpt    5  447.481 ± 67.087  ops/us
- * AtomicIntArrayIncrBench.fastAtomicIntArray             4096  thrpt    5  400.676 ± 53.358  ops/us
- * AtomicIntArrayIncrBench.jdkIntArray                     128  thrpt    5   69.070 ±  3.143  ops/us
- * AtomicIntArrayIncrBench.jdkIntArray                     256  thrpt    5   80.851 ±  5.077  ops/us
- * AtomicIntArrayIncrBench.jdkIntArray                     512  thrpt    5   91.194 ±  5.700  ops/us
- * AtomicIntArrayIncrBench.jdkIntArray                    1024  thrpt    5   97.803 ±  8.188  ops/us
- * AtomicIntArrayIncrBench.jdkIntArray                    2048  thrpt    5  103.176 ± 10.449  ops/us
- * AtomicIntArrayIncrBench.jdkIntArray                    4096  thrpt    5  107.803 ±  4.547  ops/us
- * AtomicIntArrayIncrBench.simpleAtomicIntArray            128  thrpt    5   72.472 ±  5.283  ops/us
- * AtomicIntArrayIncrBench.simpleAtomicIntArray            256  thrpt    5   78.976 ±  9.040  ops/us
- * AtomicIntArrayIncrBench.simpleAtomicIntArray            512  thrpt    5   93.021 ±  3.946  ops/us
- * AtomicIntArrayIncrBench.simpleAtomicIntArray           1024  thrpt    5   98.806 ±  5.753  ops/us
- * AtomicIntArrayIncrBench.simpleAtomicIntArray           2048  thrpt    5  101.144 ±  7.873  ops/us
- * AtomicIntArrayIncrBench.simpleAtomicIntArray           4096  thrpt    5  106.136 ±  8.455  ops/us
+ * Benchmark                                         (arrayLength)   Mode  Cnt     Score    Error   Units
+ * AtomicIntArrayIncrBench.fastAtomicIntArray                  128  thrpt    5  1480.819 ± 48.151  ops/us
+ * AtomicIntArrayIncrBench.fastAtomicIntArray                  256  thrpt    5  1480.180 ± 46.203  ops/us
+ * AtomicIntArrayIncrBench.fastAtomicIntArray                  512  thrpt    5  1476.427 ± 42.359  ops/us
+ * AtomicIntArrayIncrBench.fastAtomicIntArray                 1024  thrpt    5  1476.587 ± 40.386  ops/us
+ * AtomicIntArrayIncrBench.fastAtomicIntArray                 2048  thrpt    5  1477.131 ± 41.010  ops/us
+ * AtomicIntArrayIncrBench.fastAtomicIntArray                 4096  thrpt    5  1475.308 ± 39.366  ops/us
+ * AtomicIntArrayIncrBench.jdkIntArray                         128  thrpt    5   101.895 ±  2.211  ops/us
+ * AtomicIntArrayIncrBench.jdkIntArray                         256  thrpt    5   111.789 ±  0.931  ops/us
+ * AtomicIntArrayIncrBench.jdkIntArray                         512  thrpt    5   133.675 ±  1.408  ops/us
+ * AtomicIntArrayIncrBench.jdkIntArray                        1024  thrpt    5   151.180 ±  2.073  ops/us
+ * AtomicIntArrayIncrBench.jdkIntArray                        2048  thrpt    5   164.447 ±  9.729  ops/us
+ * AtomicIntArrayIncrBench.jdkIntArray                        4096  thrpt    5   181.837 ±  9.933  ops/us
+ * AtomicIntArrayIncrBench.legacyFastAtomicIntArray            128  thrpt    5  1422.434 ±  2.659  ops/us
+ * AtomicIntArrayIncrBench.legacyFastAtomicIntArray            256  thrpt    5  1419.507 ±  4.771  ops/us
+ * AtomicIntArrayIncrBench.legacyFastAtomicIntArray            512  thrpt    5  1422.338 ±  3.471  ops/us
+ * AtomicIntArrayIncrBench.legacyFastAtomicIntArray           1024  thrpt    5  1420.115 ±  2.461  ops/us
+ * AtomicIntArrayIncrBench.legacyFastAtomicIntArray           2048  thrpt    5  1405.790 ±  7.463  ops/us
+ * AtomicIntArrayIncrBench.legacyFastAtomicIntArray           4096  thrpt    5  1290.549 ± 19.880  ops/us
+ * AtomicIntArrayIncrBench.simpleAtomicIntArray                128  thrpt    5    94.320 ±  1.065  ops/us
+ * AtomicIntArrayIncrBench.simpleAtomicIntArray                256  thrpt    5   108.734 ±  1.575  ops/us
+ * AtomicIntArrayIncrBench.simpleAtomicIntArray                512  thrpt    5   129.482 ±  2.114  ops/us
+ * AtomicIntArrayIncrBench.simpleAtomicIntArray               1024  thrpt    5   149.562 ±  1.350  ops/us
+ * AtomicIntArrayIncrBench.simpleAtomicIntArray               2048  thrpt    5   165.272 ± 18.211  ops/us
+ * AtomicIntArrayIncrBench.simpleAtomicIntArray               4096  thrpt    5   182.050 ±  1.112  ops/us
  * <p>
  * 4 Threads
- * Benchmark                                     (arrayLength)   Mode  Cnt    Score     Error   Units
- * AtomicIntArrayIncrBench.fastAtomicIntArray              128  thrpt    5  828.578 ± 119.910  ops/us
- * AtomicIntArrayIncrBench.fastAtomicIntArray              256  thrpt    5  884.688 ± 144.104  ops/us
- * AtomicIntArrayIncrBench.fastAtomicIntArray              512  thrpt    5  887.291 ± 130.602  ops/us
- * AtomicIntArrayIncrBench.fastAtomicIntArray             1024  thrpt    5  867.644 ± 138.855  ops/us
- * AtomicIntArrayIncrBench.fastAtomicIntArray             2048  thrpt    5  873.532 ± 137.715  ops/us
- * AtomicIntArrayIncrBench.fastAtomicIntArray             4096  thrpt    5  778.624 ± 106.777  ops/us
- * AtomicIntArrayIncrBench.jdkIntArray                     128  thrpt    5   64.652 ±  12.038  ops/us
- * AtomicIntArrayIncrBench.jdkIntArray                     256  thrpt    5   83.257 ±   5.183  ops/us
- * AtomicIntArrayIncrBench.jdkIntArray                     512  thrpt    5  102.695 ±  19.789  ops/us
- * AtomicIntArrayIncrBench.jdkIntArray                    1024  thrpt    5  123.331 ±   8.650  ops/us
- * AtomicIntArrayIncrBench.jdkIntArray                    2048  thrpt    5   86.782 ±  96.405  ops/us
- * AtomicIntArrayIncrBench.jdkIntArray                    4096  thrpt    5  143.247 ±  46.603  ops/us
- * AtomicIntArrayIncrBench.simpleAtomicIntArray            128  thrpt    5   50.642 ±  65.267  ops/us
- * AtomicIntArrayIncrBench.simpleAtomicIntArray            256  thrpt    5   91.261 ±   5.223  ops/us
- * AtomicIntArrayIncrBench.simpleAtomicIntArray            512  thrpt    5   95.044 ±  97.763  ops/us
- * AtomicIntArrayIncrBench.simpleAtomicIntArray           1024  thrpt    5  122.452 ±  20.414  ops/us
- * AtomicIntArrayIncrBench.simpleAtomicIntArray           2048  thrpt    5  142.241 ±  29.947  ops/us
- * AtomicIntArrayIncrBench.simpleAtomicIntArray           4096  thrpt    5  150.885 ±  19.335  ops/us
+ * Benchmark                                         (arrayLength)   Mode  Cnt     Score     Error   Units
+ * AtomicIntArrayIncrBench.fastAtomicIntArray                  128  thrpt    5  2945.603 ± 106.876  ops/us
+ * AtomicIntArrayIncrBench.fastAtomicIntArray                  256  thrpt    5  2940.652 ± 107.950  ops/us
+ * AtomicIntArrayIncrBench.fastAtomicIntArray                  512  thrpt    5  2939.712 ± 101.785  ops/us
+ * AtomicIntArrayIncrBench.fastAtomicIntArray                 1024  thrpt    5  2936.333 ± 104.199  ops/us
+ * AtomicIntArrayIncrBench.fastAtomicIntArray                 2048  thrpt    5  2934.281 ±  96.952  ops/us
+ * AtomicIntArrayIncrBench.fastAtomicIntArray                 4096  thrpt    5  2932.974 ±  88.295  ops/us
+ * AtomicIntArrayIncrBench.jdkIntArray                         128  thrpt    5    63.700 ±   4.255  ops/us
+ * AtomicIntArrayIncrBench.jdkIntArray                         256  thrpt    5    92.908 ±  13.953  ops/us
+ * AtomicIntArrayIncrBench.jdkIntArray                         512  thrpt    5   112.481 ±  14.337  ops/us
+ * AtomicIntArrayIncrBench.jdkIntArray                        1024  thrpt    5   137.134 ±  12.910  ops/us
+ * AtomicIntArrayIncrBench.jdkIntArray                        2048  thrpt    5   159.242 ±  16.290  ops/us
+ * AtomicIntArrayIncrBench.jdkIntArray                        4096  thrpt    5   172.333 ±  16.082  ops/us
+ * AtomicIntArrayIncrBench.legacyFastAtomicIntArray            128  thrpt    5  2544.200 ±  64.397  ops/us
+ * AtomicIntArrayIncrBench.legacyFastAtomicIntArray            256  thrpt    5  2601.292 ±  42.316  ops/us
+ * AtomicIntArrayIncrBench.legacyFastAtomicIntArray            512  thrpt    5  2791.306 ±   4.611  ops/us
+ * AtomicIntArrayIncrBench.legacyFastAtomicIntArray           1024  thrpt    5  2817.151 ±   3.640  ops/us
+ * AtomicIntArrayIncrBench.legacyFastAtomicIntArray           2048  thrpt    5  2712.153 ±  28.560  ops/us
+ * AtomicIntArrayIncrBench.legacyFastAtomicIntArray           4096  thrpt    5  2519.344 ±  22.732  ops/us
+ * AtomicIntArrayIncrBench.simpleAtomicIntArray                128  thrpt    5    68.332 ±   2.680  ops/us
+ * AtomicIntArrayIncrBench.simpleAtomicIntArray                256  thrpt    5    92.769 ±   6.215  ops/us
+ * AtomicIntArrayIncrBench.simpleAtomicIntArray                512  thrpt    5   114.390 ±  16.646  ops/us
+ * AtomicIntArrayIncrBench.simpleAtomicIntArray               1024  thrpt    5   142.273 ±  15.616  ops/us
+ * AtomicIntArrayIncrBench.simpleAtomicIntArray               2048  thrpt    5   162.439 ±   7.606  ops/us
+ * AtomicIntArrayIncrBench.simpleAtomicIntArray               4096  thrpt    5   173.716 ±   4.410  ops/us
  * <p>
  * 8 Threads
- * Benchmark                                     (arrayLength)   Mode  Cnt     Score     Error   Units
- * AtomicIntArrayIncrBench.fastAtomicIntArray              128  thrpt    5  1735.897 ± 318.564  ops/us
- * AtomicIntArrayIncrBench.fastAtomicIntArray              256  thrpt    5  1476.587 ± 152.711  ops/us
- * AtomicIntArrayIncrBench.fastAtomicIntArray              512  thrpt    5  1632.896 ± 184.194  ops/us
- * AtomicIntArrayIncrBench.fastAtomicIntArray             1024  thrpt    5  1631.265 ± 202.180  ops/us
- * AtomicIntArrayIncrBench.fastAtomicIntArray             2048  thrpt    5  1678.818 ± 208.511  ops/us
- * AtomicIntArrayIncrBench.fastAtomicIntArray             4096  thrpt    5  1520.658 ± 174.527  ops/us
- * AtomicIntArrayIncrBench.jdkIntArray                     128  thrpt    5    41.658 ±   0.567  ops/us
- * AtomicIntArrayIncrBench.jdkIntArray                     256  thrpt    5    59.514 ±   1.563  ops/us
- * AtomicIntArrayIncrBench.jdkIntArray                     512  thrpt    5    68.666 ±   0.918  ops/us
- * AtomicIntArrayIncrBench.jdkIntArray                    1024  thrpt    5    78.980 ±   1.696  ops/us
- * AtomicIntArrayIncrBench.jdkIntArray                    2048  thrpt    5   102.853 ±   2.751  ops/us
- * AtomicIntArrayIncrBench.jdkIntArray                    4096  thrpt    5   117.731 ±  11.280  ops/us
- * AtomicIntArrayIncrBench.simpleAtomicIntArray            128  thrpt    5    40.959 ±   0.376  ops/us
- * AtomicIntArrayIncrBench.simpleAtomicIntArray            256  thrpt    5    54.912 ±   0.530  ops/us
- * AtomicIntArrayIncrBench.simpleAtomicIntArray            512  thrpt    5    70.729 ±   1.753  ops/us
- * AtomicIntArrayIncrBench.simpleAtomicIntArray           1024  thrpt    5    90.039 ±   6.282  ops/us
- * AtomicIntArrayIncrBench.simpleAtomicIntArray           2048  thrpt    5    94.170 ±   2.007  ops/us
- * AtomicIntArrayIncrBench.simpleAtomicIntArray           4096  thrpt    5   115.178 ±   2.930  ops/us
+ * Benchmark                                         (arrayLength)   Mode  Cnt     Score     Error   Units
+ * AtomicIntArrayIncrBench.fastAtomicIntArray                  128  thrpt    5  5773.816 ± 237.860  ops/us
+ * AtomicIntArrayIncrBench.fastAtomicIntArray                  256  thrpt    5  5630.067 ± 135.048  ops/us
+ * AtomicIntArrayIncrBench.fastAtomicIntArray                  512  thrpt    5  5651.542 ± 170.993  ops/us
+ * AtomicIntArrayIncrBench.fastAtomicIntArray                 1024  thrpt    5  5677.366 ± 181.786  ops/us
+ * AtomicIntArrayIncrBench.fastAtomicIntArray                 2048  thrpt    5  5689.224 ± 183.381  ops/us
+ * AtomicIntArrayIncrBench.fastAtomicIntArray                 4096  thrpt    5  5694.406 ±  67.083  ops/us
+ * AtomicIntArrayIncrBench.jdkIntArray                         128  thrpt    5    48.131 ±   0.219  ops/us
+ * AtomicIntArrayIncrBench.jdkIntArray                         256  thrpt    5    71.910 ±   0.485  ops/us
+ * AtomicIntArrayIncrBench.jdkIntArray                         512  thrpt    5    91.698 ±   1.026  ops/us
+ * AtomicIntArrayIncrBench.jdkIntArray                        1024  thrpt    5   124.232 ±   0.626  ops/us
+ * AtomicIntArrayIncrBench.jdkIntArray                        2048  thrpt    5   129.312 ±   1.293  ops/us
+ * AtomicIntArrayIncrBench.jdkIntArray                        4096  thrpt    5   162.263 ±   1.361  ops/us
+ * AtomicIntArrayIncrBench.legacyFastAtomicIntArray            128  thrpt    5  4019.901 ± 174.685  ops/us
+ * AtomicIntArrayIncrBench.legacyFastAtomicIntArray            256  thrpt    5  4269.313 ± 162.835  ops/us
+ * AtomicIntArrayIncrBench.legacyFastAtomicIntArray            512  thrpt    5  5271.811 ± 307.826  ops/us
+ * AtomicIntArrayIncrBench.legacyFastAtomicIntArray           1024  thrpt    5  5357.912 ± 154.840  ops/us
+ * AtomicIntArrayIncrBench.legacyFastAtomicIntArray           2048  thrpt    5  5090.975 ±  67.171  ops/us
+ * AtomicIntArrayIncrBench.legacyFastAtomicIntArray           4096  thrpt    5  4937.183 ±  18.942  ops/us
+ * AtomicIntArrayIncrBench.simpleAtomicIntArray                128  thrpt    5    42.640 ±   0.215  ops/us
+ * AtomicIntArrayIncrBench.simpleAtomicIntArray                256  thrpt    5    71.169 ±   0.196  ops/us
+ * AtomicIntArrayIncrBench.simpleAtomicIntArray                512  thrpt    5    94.866 ±   0.327  ops/us
+ * AtomicIntArrayIncrBench.simpleAtomicIntArray               1024  thrpt    5   119.017 ±   1.157  ops/us
+ * AtomicIntArrayIncrBench.simpleAtomicIntArray               2048  thrpt    5   148.905 ±   0.304  ops/us
+ * AtomicIntArrayIncrBench.simpleAtomicIntArray               4096  thrpt    5   158.716 ±   3.190  ops/us
  */
 @State(Scope.Benchmark)
 public class AtomicIntArrayIncrBench extends AbstractAtomicIntArrayBench {
@@ -129,6 +153,11 @@ public class AtomicIntArrayIncrBench extends AbstractAtomicIntArrayBench {
     @Benchmark
     public int fastAtomicIntArray(ThreadState state) {
         return fastAtomicIntArray.getAndIncrement(randomKey(state));
+    }
+
+    @Benchmark
+    public int legacyFastAtomicIntArray(ThreadState state) {
+        return legacyFastAtomicIntArray.getAndIncrement(randomKey(state));
     }
 
     public static void main(String[] args) throws RunnerException {

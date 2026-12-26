@@ -18,69 +18,93 @@ public final class FastAtomicIntArray implements AtomicIntArray, Serializable {
     private static final long serialVersionUID = -4361761107900070905L;
 
     private static final Unsafe UNSAFE = UnsafeUtils.getUnsafe();
-    private static final int BASE = Unsafe.ARRAY_INT_BASE_OFFSET;
-    private static final int SCALE = Unsafe.ARRAY_INT_INDEX_SCALE;
-    private static final int SHIFT = 31 - numberOfLeadingZeros(SCALE);
-    private static final int FALSE_SHARING_SHIFT = 31 - numberOfLeadingZeros(64 / SCALE);
+    private static final int I_BASE = Unsafe.ARRAY_INT_BASE_OFFSET;
+    private static final int I_SCALE = Unsafe.ARRAY_INT_INDEX_SCALE;
+    private static final int I_SHIFT = 31 - numberOfLeadingZeros(I_SCALE);
+
+    private static final int O_BASE = Unsafe.ARRAY_OBJECT_BASE_OFFSET;
+    private static final int O_SCALE = Unsafe.ARRAY_OBJECT_INDEX_SCALE;
+    private static final int O_SHIFT = 31 - numberOfLeadingZeros(O_SCALE);
+
+    // 32 ints (128 bytes) head/tail padding isolates adjacent heap objects and L2 cache-line sectors.
+    private static final int PADDING_INTS = 32;
+    private static final long DATA_BASE_OFFSET = I_BASE + ((long) PADDING_INTS << I_SHIFT);
+    private static final int DEFAULT_SHARDS = defaultShards();
 
     static {
-        if (!isPowerOfTwo(SCALE)) {
+        if (!isPowerOfTwo(I_SCALE) || !isPowerOfTwo(O_SCALE)) {
             throw new Error("data type scale not a power of two");
         }
     }
 
     private final int shards;
 
+    private final int shardMask;
+
     private final int length;
 
-    private final int actualLength;
-
     /**
-     * Represents a flattened 2D array structure.
-     * <ul>
-     * <li>{@code n}: shards</li>
-     * <li>{@code m}: length</li>
-     * </ul>
-     * <p><strong>2D Array Structure ({@code int[n][m]}):</strong></p>
-     * <pre>{@code
-     * [
-     * [A11, A12, A13, ... , A1m],
-     * [A21, A22, A23, ... , A2m],
-     * ...
-     * [An1, An2, An3, ... , Anm]
-     * ]
-     * }</pre>
-     * <p><strong>Equivalent 1D Array Structure ({@code int[n * m]}):</strong></p>
-     * <pre>{@code
-     * [A11, A12, A13, ... , A1m, A21, A22, A23, ... , A2m, ... , An1, An2, An3, ... , Anm]
-     * }</pre>
+     * Lazily allocated per-shard padded arrays ({@code int[shards][PADDING_INTS + length + PADDING_INTS]}).
+     * Elements within each shard are contiguous for L1D/TLB spatial locality, while shards are lazily allocated
+     * and isolated by 128-byte padding to eliminate false sharing across threads.
      */
-    private final int[] array;
+    private final int[][] cells;
 
     public FastAtomicIntArray(int length) {
-        this(length, 4);
+        this(length, DEFAULT_SHARDS);
     }
 
     public FastAtomicIntArray(int length, int shards) {
+        if (length < 0) {
+            throw new IllegalArgumentException("negative length: " + length);
+        }
+
         if (!isPowerOfTwo(shards)) {
             throw new IllegalArgumentException("shards not a power of two");
         }
 
         this.shards = shards;
+        this.shardMask = shards - 1;
         this.length = length;
-        this.actualLength = length << (FALSE_SHARING_SHIFT + (31 - numberOfLeadingZeros(shards)));
-        this.array = new int[actualLength];
+        this.cells = new int[shards][];
     }
 
-    private long checkedByteOffset(int index) {
-        if (index < 0 || index >= this.actualLength) {
+    private static int defaultShards() {
+        final int cpus = Runtime.getRuntime().availableProcessors();
+        final int n = -1 >>> numberOfLeadingZeros(cpus - 1);
+        final int pow2 = n < 0 ? 4 : n + 1;
+        return Math.min(32, Math.max(4, pow2));
+    }
+
+    private void checkIndex(int index) {
+        if (index < 0 || index >= this.length) {
             throw new IndexOutOfBoundsException("index " + index);
         }
-        return byteOffset(index);
     }
 
-    private static long byteOffset(int index) {
-        return ((long) index << SHIFT) + BASE;
+    private static long dataByteOffset(int index) {
+        return DATA_BASE_OFFSET + ((long) index << I_SHIFT);
+    }
+
+    private static long cellByteOffset(int shardIdx) {
+        return O_BASE + ((long) shardIdx << O_SHIFT);
+    }
+
+    private int[] getCellPlain(int shardIdx) {
+        return (int[]) UNSAFE.getObject(cells, cellByteOffset(shardIdx));
+    }
+
+    private int[] getCellVolatile(int shardIdx) {
+        return (int[]) UNSAFE.getObjectVolatile(cells, cellByteOffset(shardIdx));
+    }
+
+    private int[] initCell(int shardIdx) {
+        final long offset = cellByteOffset(shardIdx);
+        final int[] newCell = new int[PADDING_INTS + length + PADDING_INTS];
+        if (UNSAFE.compareAndSwapObject(cells, offset, null, newCell)) {
+            return newCell;
+        }
+        return (int[]) UNSAFE.getObjectVolatile(cells, offset);
     }
 
     @Override
@@ -90,17 +114,17 @@ public final class FastAtomicIntArray implements AtomicIntArray, Serializable {
 
     @Override
     public int get(int index) {
+        checkIndex(index);
+
         int result = 0;
-        final int[] array = this.array;
-        final int length = this.length;
+        final long offset = dataByteOffset(index);
         for (int shardIdx = 0; shardIdx < shards; shardIdx++) {
-            result += UNSAFE.getIntVolatile(array, checkedByteOffset(actualIndex(index, shardIdx, length)));
+            final int[] cell = getCellVolatile(shardIdx);
+            if (cell != null) {
+                result += UNSAFE.getIntVolatile(cell, offset);
+            }
         }
         return result;
-    }
-
-    private static int actualIndex(int index, int shardIdx, int length) {
-        return (index + shardIdx * length) << FALSE_SHARING_SHIFT;
     }
 
     @Override
@@ -110,12 +134,17 @@ public final class FastAtomicIntArray implements AtomicIntArray, Serializable {
 
     @Override
     public int getAndAdd(int index, int delta) {
-        final int shardIdx = (shards - 1) & hash(currentThread().getId());
-        final long byteOffset = checkedByteOffset(actualIndex(index, shardIdx, length));
-        return UNSAFE.getAndAddInt(array, byteOffset, delta);
+        checkIndex(index);
+
+        final int shardIdx = shardMask & hash(currentThread().getId());
+        int[] cell = getCellPlain(shardIdx);
+        if (cell == null) {
+            cell = initCell(shardIdx);
+        }
+        return UNSAFE.getAndAddInt(cell, dataByteOffset(index), delta);
     }
 
-    private int hash(long threadId) {
+    private static int hash(long threadId) {
         return (int) (threadId >>> 16 ^ threadId);
     }
 
@@ -131,14 +160,50 @@ public final class FastAtomicIntArray implements AtomicIntArray, Serializable {
 
     @Override
     public void reset() {
-        UNSAFE.setMemory(array, byteOffset(0), (long) actualLength * SCALE, (byte) 0);
+        final long bytesToZero = (long) length * I_SCALE;
+        for (int shardIdx = 0; shardIdx < shards; shardIdx++) {
+            final int[] cell = getCellVolatile(shardIdx);
+            if (cell != null) {
+                UNSAFE.setMemory(cell, DATA_BASE_OFFSET, bytesToZero, (byte) 0);
+            }
+        }
     }
 
     @Override
     public long fillSortedKvs(LongBuf longBuf) {
+        int activeCnt = 0;
+        final int[][] activeCells = new int[shards][];
+        for (int shardIdx = 0; shardIdx < shards; shardIdx++) {
+            final int[] cell = getCellVolatile(shardIdx);
+            if (cell != null) {
+                activeCells[activeCnt++] = cell;
+            }
+        }
+
+        if (activeCnt == 0) {
+            return 0L;
+        }
+
         long totalCount = 0L;
-        for (int i = 0, len = length(); i < len; ++i) {
-            final int count = get(i);
+        if (activeCnt == 1) {
+            final int[] cell = activeCells[0];
+            for (int i = 0; i < length; ++i) {
+                final int count = UNSAFE.getIntVolatile(cell, dataByteOffset(i));
+                if (count > 0) {
+                    longBuf.write(i, count);
+                    totalCount += count;
+                }
+            }
+            return totalCount;
+        }
+
+        for (int i = 0; i < length; ++i) {
+            int count = 0;
+            final long offset = dataByteOffset(i);
+            for (int s = 0; s < activeCnt; ++s) {
+                count += UNSAFE.getIntVolatile(activeCells[s], offset);
+            }
+
             if (count > 0) {
                 longBuf.write(i, count);
                 totalCount += count;

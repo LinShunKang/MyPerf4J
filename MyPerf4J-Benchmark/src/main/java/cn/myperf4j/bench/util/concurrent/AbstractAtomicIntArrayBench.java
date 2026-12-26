@@ -1,8 +1,7 @@
 package cn.myperf4j.bench.util.concurrent;
 
-import cn.myperf4j.base.util.concurrent.AtomicIntArray;
-import cn.myperf4j.base.util.concurrent.SimpleAtomicIntArray;
 import cn.myperf4j.base.util.concurrent.FastAtomicIntArray;
+import cn.myperf4j.base.util.concurrent.SimpleAtomicIntArray;
 import org.openjdk.jmh.annotations.BenchmarkMode;
 import org.openjdk.jmh.annotations.OutputTimeUnit;
 import org.openjdk.jmh.annotations.Scope;
@@ -23,9 +22,11 @@ public abstract class AbstractAtomicIntArrayBench {
 
     protected AtomicIntegerArray jdkIntArray;
 
-    protected AtomicIntArray simpleAtomicIntArray;
+    protected SimpleAtomicIntArray simpleAtomicIntArray;
 
-    protected AtomicIntArray fastAtomicIntArray;
+    protected FastAtomicIntArray fastAtomicIntArray;
+
+    protected LegacyFastAtomicIntArray legacyFastAtomicIntArray;
 
     @Setup
     public void setup() {
@@ -33,6 +34,7 @@ public abstract class AbstractAtomicIntArrayBench {
         jdkIntArray = new AtomicIntegerArray(length);
         simpleAtomicIntArray = new SimpleAtomicIntArray(length);
         fastAtomicIntArray = new FastAtomicIntArray(length, 16);
+        legacyFastAtomicIntArray = new LegacyFastAtomicIntArray(length, 16);
     }
 
     abstract int arrayLength();
