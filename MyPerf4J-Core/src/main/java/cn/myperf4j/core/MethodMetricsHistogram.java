@@ -11,16 +11,16 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map.Entry;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.atomic.AtomicReferenceArray;
+
+import static cn.myperf4j.core.MethodTagMaintainer.MAX_NUM;
 
 /**
  * Created by LinShunkang on 2019/07/23
  */
 public final class MethodMetricsHistogram {
 
-    private static final ConcurrentMap<Integer, MethodMetricsInfo> METHOD_MAP = new ConcurrentHashMap<>(8 * 1024);
+    private static final AtomicReferenceArray<MethodMetricsInfo> METHOD_ARR = new AtomicReferenceArray<>(MAX_NUM);
 
     private MethodMetricsHistogram() {
         //empty
@@ -39,13 +39,23 @@ public final class MethodMetricsHistogram {
     }
 
     private static void recordMetrics0(int methodTagId, int tp95, int tp99, int tp999, int tp9999) {
-        final MethodMetricsInfo methodMetricsInfo = METHOD_MAP.get(methodTagId);
+        if (methodTagId < 0 || methodTagId >= MAX_NUM) {
+            return;
+        }
+
+        final MethodMetricsInfo methodMetricsInfo = METHOD_ARR.get(methodTagId);
         if (methodMetricsInfo != null) {
             methodMetricsInfo.add(tp95, tp99, tp999, tp9999);
             return;
         }
 
-        METHOD_MAP.put(methodTagId, new MethodMetricsInfo(tp95, tp99, tp999, tp9999));
+        final MethodMetricsInfo newInfo = new MethodMetricsInfo(tp95, tp99, tp999, tp9999);
+        if (!METHOD_ARR.compareAndSet(methodTagId, null, newInfo)) {
+            final MethodMetricsInfo existing = METHOD_ARR.get(methodTagId);
+            if (existing != null) {
+                existing.add(tp95, tp99, tp999, tp9999);
+            }
+        }
     }
 
     public static void buildSysGenProfilingFile() {
@@ -58,9 +68,13 @@ public final class MethodMetricsHistogram {
 
             final List<Integer> neverInvokedMethods = new ArrayList<>(128);
             final MethodTagMaintainer tagMaintainer = MethodTagMaintainer.getInstance();
-            for (Entry<Integer, MethodMetricsInfo> entry : METHOD_MAP.entrySet()) {
-                final Integer methodId = entry.getKey();
-                final MethodMetricsInfo info = entry.getValue();
+            final int methodCount = Math.min(tagMaintainer.getMethodTagCount(), MAX_NUM);
+            for (int methodId = 0; methodId < methodCount; ++methodId) {
+                final MethodMetricsInfo info = METHOD_ARR.get(methodId);
+                if (info == null) {
+                    continue;
+                }
+
                 if (info.getCount() <= 0) {
                     neverInvokedMethods.add(methodId);
                     continue;
@@ -93,7 +107,7 @@ public final class MethodMetricsHistogram {
 
     private static void writeProfilingInfo(MethodTagMaintainer tagMaintainer,
                                            BufferedWriter fileWriter,
-                                           Integer methodId,
+                                           int methodId,
                                            int mostTimeThreshold) throws IOException {
         final MethodTag methodTag = tagMaintainer.getMethodTag(methodId);
         if (methodTag == null) {
