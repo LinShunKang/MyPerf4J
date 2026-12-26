@@ -8,7 +8,10 @@ import java.io.Serializable;
 import java.util.Arrays;
 import java.util.concurrent.locks.LockSupport;
 
+import static cn.myperf4j.base.util.NumUtils.composeKv;
 import static cn.myperf4j.base.util.NumUtils.isPowerOfTwo;
+import static cn.myperf4j.base.util.NumUtils.parseKey;
+import static cn.myperf4j.base.util.NumUtils.parseValue;
 import static cn.myperf4j.base.util.UnsafeUtils.fieldOffset;
 import static java.lang.Integer.MIN_VALUE;
 
@@ -510,18 +513,6 @@ public class AtomicIntHashCounter implements IntHashCounter {
 
     private static long byteOffset(int idx) {
         return ((long) idx << L_SHIFT) + L_BASE;
-    }
-
-    private static long composeKv(int key, int value) {
-        return ((long) value) << 32 | key;
-    }
-
-    private static int parseKey(long kv) {
-        return (int) kv;
-    }
-
-    private static int parseValue(long kv) {
-        return (int) (kv >> 32);
     }
 
     private static boolean isPrime(int v) {

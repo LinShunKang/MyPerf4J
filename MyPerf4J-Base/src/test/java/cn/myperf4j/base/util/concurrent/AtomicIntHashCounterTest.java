@@ -125,9 +125,35 @@ public class AtomicIntHashCounterTest {
             Assertions.assertEquals(16, intCounter.fillSortedKvs(longBuf));
             for (int i = 0; i < longBuf.writerIndex(); i++) {
                 final long kv = longBuf.getLong(i);
-                Assertions.assertEquals(i, (int) kv, "i=" + i);
-                Assertions.assertEquals(1, (int) (kv >> 32), "i=" + i);
+                Assertions.assertEquals(i, (int) (kv >> 32), "i=" + i);
+                Assertions.assertEquals(1, (int) kv, "i=" + i);
             }
+        }
+    }
+
+    @Test
+    public void testFillSortedKvsWithUnevenCounts() {
+        final IntHashCounter intCounter = new AtomicIntHashCounter(16);
+        intCounter.addAndGet(5000, 1);
+        intCounter.addAndGet(200, 50);
+        intCounter.addAndGet(1024, 10);
+        intCounter.addAndGet(64, 100);
+
+        try (LongBuf longBuf = new LongBuf(8)) {
+            Assertions.assertEquals(161L, intCounter.fillSortedKvs(longBuf));
+            Assertions.assertEquals(4, longBuf.writerIndex());
+
+            Assertions.assertEquals(64, (int) (longBuf.getLong(0) >> 32));
+            Assertions.assertEquals(100, (int) longBuf.getLong(0));
+
+            Assertions.assertEquals(200, (int) (longBuf.getLong(1) >> 32));
+            Assertions.assertEquals(50, (int) longBuf.getLong(1));
+
+            Assertions.assertEquals(1024, (int) (longBuf.getLong(2) >> 32));
+            Assertions.assertEquals(10, (int) longBuf.getLong(2));
+
+            Assertions.assertEquals(5000, (int) (longBuf.getLong(3) >> 32));
+            Assertions.assertEquals(1, (int) longBuf.getLong(3));
         }
     }
 

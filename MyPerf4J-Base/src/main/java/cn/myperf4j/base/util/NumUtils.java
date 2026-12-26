@@ -30,14 +30,14 @@ public final class NumUtils {
     }
 
     public static long composeKv(int key, int value) {
-        return ((long) value) << 32 | key;
+        return ((long) key) << 32 | (value & 0xFFFFFFFFL);
     }
 
     public static int parseKey(long kv) {
-        return (int) kv;
+        return (int) (kv >> 32);
     }
 
     public static int parseValue(long kv) {
-        return (int) (kv >> 32);
+        return (int) kv;
     }
 }

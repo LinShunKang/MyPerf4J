@@ -4,6 +4,7 @@ import java.nio.charset.Charset;
 import java.util.Arrays;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
+import static java.util.Arrays.copyOf;
 
 /**
  * Created by LinShunkang on 2026/08/19
@@ -75,7 +76,7 @@ public final class Bytes {
     }
 
     public static Bytes copy(Bytes bytes) {
-        return new Bytes(bytes.bytes.clone(), bytes.length());
+        return new Bytes(copyOf(bytes.bytes, bytes.length));
     }
 
     public static Bytes copy(byte[] bytes) {
