@@ -27,7 +27,6 @@ import static cn.myperf4j.base.metric.formatter.influxdb.InfluxDBTags.T_APP_NAME
 import static cn.myperf4j.base.metric.formatter.influxdb.InfluxDBTags.T_HOST;
 import static cn.myperf4j.base.metric.formatter.influxdb.InfluxDBValues.V_APP_NAME;
 import static cn.myperf4j.base.metric.formatter.influxdb.InfluxDBValues.V_HOST;
-import static cn.myperf4j.base.util.text.NumFormatUtils.numFormat;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 /**
@@ -53,20 +52,19 @@ public class InfluxJvmMemoryMetricsFormatter implements BinaryMetricsFormatter<J
                 .append(T_APP_NAME).append('=').append(V_APP_NAME).append(',')
                 .append(T_HOST).append('=').append(V_HOST).append(' ')
                 .append(F_HEAP_USED).append('=').append(m.getHeapUsed()).append('i').append(',')
-                .append(F_HEAP_USED_PERCENT).append('=').append(numFormat(m.getHeapUsedPercent())).append(',')
+                .append(F_HEAP_USED_PERCENT).append('=').appendFixed2(m.getHeapUsedPercent()).append(',')
                 .append(F_NON_HEAP_USED).append('=').append(m.getNonHeapUsed()).append('i').append(',')
-                .append(F_NON_HEAP_USED_PERCENT).append('=').append(numFormat(m.getNonHeapUsedPercent())).append(',')
+                .append(F_NON_HEAP_USED_PERCENT).append('=').appendFixed2(m.getNonHeapUsedPercent()).append(',')
                 .append(F_PERM_GEN_USED).append('=').append(m.getPermGenUsed()).append('i').append(',')
-                .append(F_PERM_GEN_USED_PERCENT).append('=').append(numFormat(m.getPermGenUsedPercent())).append(',')
+                .append(F_PERM_GEN_USED_PERCENT).append('=').appendFixed2(m.getPermGenUsedPercent()).append(',')
                 .append(F_METASPACE_USED).append('=').append(m.getMetaspaceUsed()).append('i').append(',')
-                .append(F_METASPACE_USED_PERCENT).append('=').append(numFormat(m.getMetaspaceUsedPercent())).append(',')
+                .append(F_METASPACE_USED_PERCENT).append('=').appendFixed2(m.getMetaspaceUsedPercent()).append(',')
                 .append(F_CODE_CACHE_USED).append('=').append(m.getCodeCacheUsed()).append('i').append(',')
-                .append(F_CODE_CACHE_USED_PERCENT).append('=').append(numFormat(m.getCodeCacheUsedPercent()))
-                .append(',')
+                .append(F_CODE_CACHE_USED_PERCENT).append('=').appendFixed2(m.getCodeCacheUsedPercent()).append(',')
                 .append(F_OLD_GEN_USED).append('=').append(m.getOldGenUsed()).append('i').append(',')
-                .append(F_OLD_GEN_USED_PERCENT).append('=').append(numFormat(m.getOldGenUsedPercent())).append(',')
+                .append(F_OLD_GEN_USED_PERCENT).append('=').appendFixed2(m.getOldGenUsedPercent()).append(',')
                 .append(F_EDEN_USED).append('=').append(m.getEdenUsed()).append('i').append(',')
-                .append(F_EDEN_USED_PERCENT).append('=').append(numFormat(m.getEdenUsedPercent())).append(',')
+                .append(F_EDEN_USED_PERCENT).append('=').appendFixed2(m.getEdenUsedPercent()).append(',')
                 .append(F_SURVIVOR_USED).append('=').append(m.getSurvivorUsed()).append('i').append(',')
                 .append(F_SURVIVOR_USED_PERCENT).append('=').append(m.getSurvivorUsedPercent()).append(' ')
                 .append(startNanos)

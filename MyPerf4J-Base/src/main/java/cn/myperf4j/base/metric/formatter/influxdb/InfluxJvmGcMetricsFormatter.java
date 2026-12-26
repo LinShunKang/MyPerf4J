@@ -25,7 +25,6 @@ import static cn.myperf4j.base.metric.formatter.influxdb.InfluxDBTags.T_APP_NAME
 import static cn.myperf4j.base.metric.formatter.influxdb.InfluxDBTags.T_HOST;
 import static cn.myperf4j.base.metric.formatter.influxdb.InfluxDBValues.V_APP_NAME;
 import static cn.myperf4j.base.metric.formatter.influxdb.InfluxDBValues.V_HOST;
-import static cn.myperf4j.base.util.text.NumFormatUtils.numFormat;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 /**
@@ -52,18 +51,18 @@ public class InfluxJvmGcMetricsFormatter implements BinaryMetricsFormatter<JvmGc
                 .append(T_HOST).append('=').append(V_HOST).append(' ')
                 .append(F_YOUNG_GC_COUNT).append('=').append(m.getYoungGcCount()).append('i').append(',')
                 .append(F_YOUNG_GC_TIME).append('=').append(m.getYoungGcTime()).append('i').append(',')
-                .append(F_AVG_YOUNG_GC_TIME).append('=').append(numFormat(m.getAvgYoungGcTime())).append(',')
+                .append(F_AVG_YOUNG_GC_TIME).append('=').appendFixed2(m.getAvgYoungGcTime()).append(',')
                 .append(F_FULL_GC_COUNT).append('=').append(m.getFullGcCount()).append('i').append(',')
                 .append(F_FULL_GC_TIME).append('=').append(m.getFullGcTime()).append('i').append(',')
                 .append(F_ZGC_TIME).append('=').append(m.getZGcTime()).append('i').append(',')
                 .append(F_ZGC_COUNT).append('=').append(m.getZGcCount()).append('i').append(',')
-                .append(F_AVG_ZGC_TIME).append('=').append(numFormat(m.getAvgZGcTime())).append(',')
+                .append(F_AVG_ZGC_TIME).append('=').appendFixed2(m.getAvgZGcTime()).append(',')
                 .append(F_ZGC_CYCLES_TIME).append('=').append(m.getZGcCyclesTime()).append('i').append(',')
                 .append(F_ZGC_CYCLES_COUNT).append('=').append(m.getZGcCyclesCount()).append('i').append(',')
-                .append(F_AVG_ZGC_CYCLES_TIME).append('=').append(numFormat(m.getAvgZGcCyclesTime())).append(',')
+                .append(F_AVG_ZGC_CYCLES_TIME).append('=').appendFixed2(m.getAvgZGcCyclesTime()).append(',')
                 .append(F_ZGC_PAUSES_TIME).append('=').append(m.getZGcPausesTime()).append('i').append(',')
                 .append(F_ZGC_PAUSES_COUNT).append('=').append(m.getZGcPausesCount()).append('i').append(',')
-                .append(F_AVG_ZGC_PAUSES_TIME).append('=').append(numFormat(m.getAvgZGcPausesTime())).append(' ')
+                .append(F_AVG_ZGC_PAUSES_TIME).append('=').appendFixed2(m.getAvgZGcPausesTime()).append(' ')
                 .append(startNanos)
                 .append('\n');
     }

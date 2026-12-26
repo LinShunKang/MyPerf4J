@@ -2,11 +2,11 @@ package cn.myperf4j.base.metric.formatter.standard;
 
 import cn.myperf4j.base.metric.MethodMetrics;
 import cn.myperf4j.base.metric.formatter.TextMetricsFormatter;
-import cn.myperf4j.base.util.text.NumFormatUtils;
 
 import java.util.List;
 
 import static cn.myperf4j.base.util.text.DateFormatUtils.formatToSeconds;
+import static cn.myperf4j.base.util.text.NumFormatUtils.doublePercent;
 
 /**
  * Created by LinShunkang on 2018/3/30
@@ -40,7 +40,7 @@ public final class StdMethodMetricsFormatter implements TextMetricsFormatter<Met
                 metrics.getMethodTag().getSimpleDesc(),
                 metrics.getMethodTag().getType(),
                 metrics.getMethodTag().getLevel(),
-                NumFormatUtils.doublePercent(metrics.getTotalTimePercent()),
+                doublePercent(metrics.getTotalTimePercent()),
                 metrics.getRPS(),
                 metrics.getAvgTime(),
                 metrics.getMinTime(),

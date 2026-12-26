@@ -31,7 +31,6 @@ import static cn.myperf4j.base.metric.formatter.influxdb.InfluxDBValues.V_APP_NA
 import static cn.myperf4j.base.metric.formatter.influxdb.InfluxDBValues.V_HOST;
 import static cn.myperf4j.base.util.LineProtocolUtils.processTagOrField;
 import static cn.myperf4j.base.util.collections.ListUtils.isEmpty;
-import static cn.myperf4j.base.util.text.NumFormatUtils.numFormat;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 /**
@@ -69,10 +68,10 @@ public final class InfluxMethodMetricsFormatter implements BinaryMetricsFormatte
                 .append(T_LEVEL).append('=').append(processTagOrField(methodTag.getLevel())).append(' ')
                 .append(F_TOTAL_TIME_PERCENT).append('=').append(metrics.getTotalTimePercent()).append(',')
                 .append(F_RPS).append('=').append(metrics.getRPS()).append('i').append(',')
-                .append(F_AVG).append('=').append(numFormat(metrics.getAvgTime())).append(',')
+                .append(F_AVG).append('=').appendFixed2(metrics.getAvgTime()).append(',')
                 .append(F_MIN).append('=').append(metrics.getMinTime()).append('i').append(',')
                 .append(F_MAX).append('=').append(metrics.getMaxTime()).append('i').append(',')
-                .append(F_STD_DEV).append('=').append(numFormat(metrics.getStdDev())).append(',')
+                .append(F_STD_DEV).append('=').appendFixed2(metrics.getStdDev()).append(',')
                 .append(F_COUNT).append('=').append(metrics.getTotalCount()).append('i').append(',')
                 .append(F_TP50).append('=').append(metrics.getTP50()).append('i').append(',')
                 .append(F_TP90).append('=').append(metrics.getTP90()).append('i').append(',')

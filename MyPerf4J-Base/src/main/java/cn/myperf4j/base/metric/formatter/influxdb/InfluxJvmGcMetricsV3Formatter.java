@@ -16,7 +16,6 @@ import static cn.myperf4j.base.metric.formatter.influxdb.InfluxDBTags.T_HOST;
 import static cn.myperf4j.base.metric.formatter.influxdb.InfluxDBValues.V_APP_NAME;
 import static cn.myperf4j.base.metric.formatter.influxdb.InfluxDBValues.V_HOST;
 import static cn.myperf4j.base.util.LineProtocolUtils.processTagOrField;
-import static cn.myperf4j.base.util.text.NumFormatUtils.numFormat;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 /**
@@ -44,7 +43,7 @@ public class InfluxJvmGcMetricsV3Formatter implements BinaryMetricsFormatter<Jvm
                 .append(T_GC_NAME).append('=').append(processTagOrField(metrics.getGcName())).append(' ')
                 .append(F_GC_COUNT).append('=').append(metrics.getGcCount()).append('i').append(',')
                 .append(F_GC_TIME).append('=').append(metrics.getGcTime()).append('i').append(',')
-                .append(F_AVG_GC_TIME).append('=').append(numFormat(metrics.getAvgGcTime())).append(' ')
+                .append(F_AVG_GC_TIME).append('=').appendFixed2(metrics.getAvgGcTime()).append(' ')
                 .append(startNanos)
                 .append('\n');
     }

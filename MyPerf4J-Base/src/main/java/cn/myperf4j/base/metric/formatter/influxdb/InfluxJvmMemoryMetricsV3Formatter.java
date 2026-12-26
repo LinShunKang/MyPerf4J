@@ -18,7 +18,6 @@ import static cn.myperf4j.base.metric.formatter.influxdb.InfluxDBTags.T_POOL_NAM
 import static cn.myperf4j.base.metric.formatter.influxdb.InfluxDBValues.V_APP_NAME;
 import static cn.myperf4j.base.metric.formatter.influxdb.InfluxDBValues.V_HOST;
 import static cn.myperf4j.base.util.LineProtocolUtils.processTagOrField;
-import static cn.myperf4j.base.util.text.NumFormatUtils.numFormat;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 /**
@@ -46,7 +45,7 @@ public class InfluxJvmMemoryMetricsV3Formatter implements BinaryMetricsFormatter
                 .append(T_POOL_NAME).append('=').append(processTagOrField(metrics.getPoolName())).append(' ')
                 .append(F_INIT).append('=').append(metrics.getInit()).append('i').append(',')
                 .append(F_USED).append('=').append(metrics.getUsed()).append('i').append(',')
-                .append(F_USED_PERCENT).append('=').append(numFormat(metrics.getUsedPercent())).append(',')
+                .append(F_USED_PERCENT).append('=').appendFixed2(metrics.getUsedPercent()).append(',')
                 .append(F_COMMITTED).append('=').append(metrics.getCommitted()).append('i').append(',')
                 .append(F_MAX).append('=').append(metrics.getMax()).append('i').append(' ')
                 .append(startNanos)

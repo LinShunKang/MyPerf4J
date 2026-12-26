@@ -86,6 +86,27 @@ public final class BytesBuilder implements AutoCloseable {
         return this;
     }
 
+    public BytesBuilder appendFixed2(double d) {
+        if (!Double.isFinite(d) || Math.abs(d) > 1e15D) {
+            return append(d);
+        }
+
+        final long scaled = Math.round(d * 100.0D);
+        if (scaled < 0L) {
+            append((byte) '-');
+        }
+
+        final long absScaled = Math.abs(scaled);
+        append(absScaled / 100L);
+
+        final int frac = (int) (absScaled % 100L);
+        ensureCapacity(this.count + 3);
+        this.value[this.count++] = '.';
+        this.value[this.count++] = (byte) ('0' + frac / 10);
+        this.value[this.count++] = (byte) ('0' + frac % 10);
+        return this;
+    }
+
     public BytesBuilder append(char c) {
         final int spaceNeeded = this.count + (c < 0x80 ? 1 : (c < 0x800 ? 2 : 3));
         ensureCapacity(spaceNeeded);

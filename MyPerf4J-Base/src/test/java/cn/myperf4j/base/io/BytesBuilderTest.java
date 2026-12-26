@@ -89,6 +89,22 @@ public class BytesBuilderTest {
     }
 
     @Test
+    public void testAppendFixed2AndBytesCopy() {
+        try (BytesBuilder builder = new BytesBuilder(64 * 1024)) {
+            builder.appendFixed2(10011.22222D).append(',')
+                    .appendFixed2(1.2D).append(',')
+                    .appendFixed2(0D).append(',')
+                    .appendFixed2(-0.05D).append(',')
+                    .appendFixed2(-1.1D);
+            Assertions.assertEquals("10011.22,1.20,0.00,-0.05,-1.10", builder.toString());
+
+            final Bytes copied = Bytes.copy(builder.toBytes());
+            Assertions.assertEquals(builder.getCount(), copied.bytes().length);
+            Assertions.assertEquals("10011.22,1.20,0.00,-0.05,-1.10", copied.toString(UTF_8));
+        }
+    }
+
+    @Test
     public void testAppendCharSimple() {
         try (BytesBuilder builder = new BytesBuilder(1)) {
             builder.append('0');
