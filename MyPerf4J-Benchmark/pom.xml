@@ -21,7 +21,6 @@
         <dependency>
             <groupId>MyPerf4J</groupId>
             <artifactId>MyPerf4J-ASM</artifactId>
-            <version>${project.version}</version>
         </dependency>
 
         <dependency>

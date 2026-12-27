@@ -14,7 +14,7 @@
     <name>MyPerf4J</name>
 
     <properties>
-        <asm-version>9.9</asm-version>
+        <asm-version>9.11</asm-version>
         <jmh-version>1.37</jmh-version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.source>8</maven.compiler.source>
@@ -56,6 +56,24 @@
                 <groupId>org.openjdk.jmh</groupId>
                 <artifactId>jmh-generator-annprocess</artifactId>
                 <version>${jmh-version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>MyPerf4J</groupId>
+                <artifactId>MyPerf4J-ASM</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>MyPerf4J</groupId>
+                <artifactId>MyPerf4J-Core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>MyPerf4J</groupId>
+                <artifactId>MyPerf4J-Base</artifactId>
+                <version>${project.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
@@ -102,11 +120,6 @@
         </pluginManagement>
 
         <plugins>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-clean-plugin</artifactId>
-            </plugin>
-
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>

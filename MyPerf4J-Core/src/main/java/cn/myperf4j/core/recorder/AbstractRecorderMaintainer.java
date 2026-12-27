@@ -25,6 +25,7 @@ import static cn.myperf4j.base.util.concurrent.ThreadUtils.newThreadFactory;
 import static cn.myperf4j.core.MethodMetricsCalculator.calMetrics;
 import static cn.myperf4j.core.MethodMetricsHistogram.recordNoneMetrics;
 import static cn.myperf4j.core.MethodTagMaintainer.MAX_METHOD_CNT;
+import static java.lang.System.currentTimeMillis;
 import static java.util.concurrent.TimeUnit.MILLISECONDS;
 
 /**
@@ -128,7 +129,9 @@ public abstract class AbstractRecorderMaintainer implements Scheduler {
 
     private Recorders nextRecorders(long lastTimeSliceStartTime, long millTimeSlice) {
         curIndex = getNextIdx(curIndex, recordersList.size());
-        Logger.debug("RecorderMaintainer.nextRecorders(long, long) curIndex=" + curIndex);
+        if (Logger.isDebugEnable()) {
+            Logger.debug("RecorderMaintainer.nextRecorders(long, long) curIndex=" + curIndex);
+        }
 
         final Recorders nextRecorders = recordersList.get(curIndex);
         nextRecorders.setStartTime(lastTimeSliceStartTime + millTimeSlice);
@@ -178,7 +181,7 @@ public abstract class AbstractRecorderMaintainer implements Scheduler {
                 return;
             }
 
-            final long start = System.currentTimeMillis();
+            final long start = currentTimeMillis();
             final long epochStartMillis = lastRecorders.getStartTime();
             final long epochEndMillis = lastRecorders.getStopTime();
             try {
@@ -212,8 +215,9 @@ public abstract class AbstractRecorderMaintainer implements Scheduler {
                     lastRecorders.resetIfNeeded();
                 }
 
-                final long cost = System.currentTimeMillis() - start;
-                Logger.debug("ExportMetricsTask.run() finished!!! cost: " + cost + "ms");
+                if (Logger.isDebugEnable()) {
+                    Logger.debug("ExportMetricsTask.run() finished!!! cost: " + (currentTimeMillis() - start) + "ms");
+                }
             }
         }
     }

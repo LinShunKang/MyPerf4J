@@ -6,14 +6,19 @@ import org.objectweb.asm.ClassWriter;
 
 import java.lang.instrument.ClassFileTransformer;
 import java.security.ProtectionDomain;
+import java.util.Set;
 
 import static cn.myperf4j.base.config.ProfilingFilter.isNeedInject;
 import static cn.myperf4j.base.config.ProfilingFilter.isNeedScanAnnotation;
 import static cn.myperf4j.base.config.ProfilingFilter.isNotNeedInject;
 import static cn.myperf4j.base.config.ProfilingFilter.isNotNeedInjectClassLoader;
 import static org.objectweb.asm.ClassReader.EXPAND_FRAMES;
+import static org.objectweb.asm.ClassReader.SKIP_CODE;
+import static org.objectweb.asm.ClassReader.SKIP_DEBUG;
+import static org.objectweb.asm.ClassReader.SKIP_FRAMES;
 import static org.objectweb.asm.ClassWriter.COMPUTE_FRAMES;
 import static org.objectweb.asm.ClassWriter.COMPUTE_MAXS;
+import static org.objectweb.asm.Opcodes.ACC_INTERFACE;
 
 /**
  * Created by LinShunkang on 2018/4/24
@@ -69,14 +74,25 @@ public class ProfilingTransformer implements ClassFileTransformer {
                 || loaderName.equals("org.apache.catalina.loader.ParallelWebappClassLoader")
                 || loaderName.equals("org.springframework.boot.loader.LaunchedURLClassLoader")
                 || loaderName.equals("org.springframework.boot.loader.launch.LaunchedClassLoader")
-                || loaderName.startsWith("org.apache.flink.runtime.execution.librarycache.FlinkUserCodeClassLoaders")
-                ;
+                || loaderName.startsWith("org.apache.flink.runtime.execution.librarycache.FlinkUserCodeClassLoaders");
     }
 
     private byte[] transformWithAnnoClassAdapter(ClassLoader loader, String className, byte[] classFileBuffer) {
         final ClassReader cr = new ClassReader(classFileBuffer);
+        if ((cr.getAccess() & ACC_INTERFACE) != 0) {
+            return classFileBuffer;
+        }
+
+        final AnnotationProbeClassVisitor probe = new AnnotationProbeClassVisitor();
+        cr.accept(probe, SKIP_CODE | SKIP_DEBUG | SKIP_FRAMES);
+        if (!probe.isMatched()) {
+            return classFileBuffer;
+        }
+
+        final boolean classMatched = probe.classMatched();
+        final Set<String> matchedMethods = probe.matchedMethods();
         final ClassWriter cw = new ClassWriter(cr, computeMax(loader) ? COMPUTE_MAXS : COMPUTE_FRAMES);
-        cr.accept(new AnnotationProfilingClassAdapter(cw, className), EXPAND_FRAMES);
+        cr.accept(new AnnotationProfilingClassAdapter(cw, className, classMatched, matchedMethods), EXPAND_FRAMES);
         return cw.toByteArray();
     }
 }

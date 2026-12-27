@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 
 import static cn.myperf4j.core.MethodTagMaintainer.MAX_METHOD_CNT;
+import static java.lang.System.currentTimeMillis;
 
 /**
  * Created by LinShunkang on 2019/07/23
@@ -59,7 +60,7 @@ public final class MethodMetricsHistogram {
     }
 
     public static void buildSysGenProfilingFile() {
-        final long startMills = System.currentTimeMillis();
+        final long startMills = currentTimeMillis();
         final String filePath = ProfilingConfig.basicConfig().sysProfilingParamsFile();
         final File tempFile = new File(filePath + "_tmp");
         try (BufferedWriter fileWriter = new BufferedWriter(new FileWriter(tempFile, false), 8 * 1024)) {
@@ -94,13 +95,17 @@ public final class MethodMetricsHistogram {
 
             final File destFile = new File(filePath);
             final boolean rename = tempFile.renameTo(destFile) && destFile.setReadOnly();
-            Logger.debug("MethodMetricsHistogram.buildSysGenProfilingFile(): rename " + tempFile.getName()
-                    + " to " + destFile.getName() + " " + (rename ? "success" : "fail"));
+            if (Logger.isDebugEnable()) {
+                Logger.debug("MethodMetricsHistogram.buildSysGenProfilingFile(): rename " + tempFile.getName()
+                        + " to " + destFile.getName() + " " + (rename ? "success" : "fail"));
+            }
         } catch (Exception e) {
             Logger.error("MethodMetricsHistogram.buildSysGenProfilingFile()", e);
         } finally {
-            Logger.debug("MethodMetricsHistogram.buildSysGenProfilingFile() finished, cost="
-                    + (System.currentTimeMillis() - startMills) + "ms");
+            if (Logger.isDebugEnable()) {
+                Logger.debug("MethodMetricsHistogram.buildSysGenProfilingFile() finished, cost="
+                        + (currentTimeMillis() - startMills) + "ms");
+            }
         }
     }
 

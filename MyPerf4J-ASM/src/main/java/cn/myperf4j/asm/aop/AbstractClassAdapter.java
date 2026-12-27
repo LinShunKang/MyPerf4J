@@ -48,8 +48,10 @@ public abstract class AbstractClassAdapter extends ClassVisitor {
 
     @Override
     public void visit(int version, int access, String name, String signature, String superName, String[] interfaces) {
-        Logger.debug("AbstractClassAdapter.visit(" + version + ", " + access + ", " + name + ", "
-                + signature + ", " + superName + ", " + Arrays.toString(interfaces) + ")");
+        if (Logger.isDebugEnable()) {
+            Logger.debug("AbstractClassAdapter.visit(" + version + ", " + access + ", " + name + ", "
+                    + signature + ", " + superName + ", " + Arrays.toString(interfaces) + ")");
+        }
 
         super.visit(version, access, name, signature, superName, interfaces);
         this.isInterface = (access & ACC_INTERFACE) != 0;

@@ -8,12 +8,13 @@ import org.objectweb.asm.MethodVisitor;
 
 import java.util.Arrays;
 
+import static cn.myperf4j.asm.util.ClassUtils.isInvocationHandler;
+import static cn.myperf4j.asm.util.ClassUtils.isInvocationHandlerMethod;
+
 /**
  * Created by LinShunkang on 2018/4/15
  */
 public class ProfilingClassAdapter extends AbstractClassAdapter {
-
-    private static final String JAVA_INVOCATION_HANDLER = "java/lang/reflect/InvocationHandler";
 
     private boolean isInvocationHandler;
 
@@ -27,25 +28,8 @@ public class ProfilingClassAdapter extends AbstractClassAdapter {
         this.isInvocationHandler = isInvocationHandler(interfaces);
     }
 
-    private boolean isInvocationHandler(String[] interfaces) {
-        if (interfaces == null) {
-            return false;
-        }
-
-        for (String inf : interfaces) {
-            if (JAVA_INVOCATION_HANDLER.equals(inf)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     @Override
-    public MethodVisitor visitMethod(int access,
-                                     String name,
-                                     String desc,
-                                     String signature,
-                                     String[] exceptions) {
+    public MethodVisitor visitMethod(int access, String name, String desc, String signature, String[] exceptions) {
         if (isInterface || !isNeedVisit(access, name)) {
             return super.visitMethod(access, name, desc, signature, exceptions);
         }
@@ -64,20 +48,17 @@ public class ProfilingClassAdapter extends AbstractClassAdapter {
         if (mv == null) {
             return null;
         }
-        Logger.debug("ProfilingClassAdapter.visitMethod(" + access + ", " + name + ", " + desc + ", "
-                + signature + ", " + Arrays.toString(exceptions) + "), innerClassName=" + innerClassName);
 
-        if (isInvocationHandler && isInvokeMethod(name, desc)) {
+        if (Logger.isDebugEnable()) {
+            Logger.debug("ProfilingClassAdapter.visitMethod(" + access + ", " + name + ", " + desc + ", "
+                    + signature + ", " + Arrays.toString(exceptions) + "), innerClassName=" + innerClassName);
+        }
+
+        if (isInvocationHandler && isInvocationHandlerMethod(name, desc)) {
             return new ProfilingDynamicMethodVisitor(access, name, desc, mv);
         } else {
             return new ProfilingMethodVisitor(access, name, desc, mv, innerClassName, fullClassName, simpleClassName,
                     classLevel, desc4Human);
         }
-    }
-
-    private boolean isInvokeMethod(String methodName, String methodDesc) {
-        return methodName.equals("invoke")
-                && methodDesc.equals(
-                "(Ljava/lang/Object;Ljava/lang/reflect/Method;[Ljava/lang/Object;)Ljava/lang/Object;");
     }
 }
