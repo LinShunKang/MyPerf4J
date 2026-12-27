@@ -13,14 +13,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 
-import static cn.myperf4j.core.MethodTagMaintainer.MAX_NUM;
+import static cn.myperf4j.core.MethodTagMaintainer.MAX_METHOD_CNT;
 
 /**
  * Created by LinShunkang on 2019/07/23
  */
 public final class MethodMetricsHistogram {
 
-    private static final AtomicReferenceArray<MethodMetricsInfo> METHOD_ARR = new AtomicReferenceArray<>(MAX_NUM);
+    private static final AtomicReferenceArray<MethodMetricsInfo> METRICS = new AtomicReferenceArray<>(MAX_METHOD_CNT);
 
     private MethodMetricsHistogram() {
         //empty
@@ -39,19 +39,19 @@ public final class MethodMetricsHistogram {
     }
 
     private static void recordMetrics0(int methodTagId, int tp95, int tp99, int tp999, int tp9999) {
-        if (methodTagId < 0 || methodTagId >= MAX_NUM) {
+        if (methodTagId < 0 || methodTagId >= MAX_METHOD_CNT) {
             return;
         }
 
-        final MethodMetricsInfo methodMetricsInfo = METHOD_ARR.get(methodTagId);
+        final MethodMetricsInfo methodMetricsInfo = METRICS.get(methodTagId);
         if (methodMetricsInfo != null) {
             methodMetricsInfo.add(tp95, tp99, tp999, tp9999);
             return;
         }
 
         final MethodMetricsInfo newInfo = new MethodMetricsInfo(tp95, tp99, tp999, tp9999);
-        if (!METHOD_ARR.compareAndSet(methodTagId, null, newInfo)) {
-            final MethodMetricsInfo existing = METHOD_ARR.get(methodTagId);
+        if (!METRICS.compareAndSet(methodTagId, null, newInfo)) {
+            final MethodMetricsInfo existing = METRICS.get(methodTagId);
             if (existing != null) {
                 existing.add(tp95, tp99, tp999, tp9999);
             }
@@ -67,9 +67,9 @@ public final class MethodMetricsHistogram {
 
             final List<Integer> neverInvokedMethods = new ArrayList<>(128);
             final MethodTagMaintainer tagMaintainer = MethodTagMaintainer.getInstance();
-            final int methodCount = Math.min(tagMaintainer.getMethodTagCount(), MAX_NUM);
+            final int methodCount = Math.min(tagMaintainer.getMethodTagCount(), MAX_METHOD_CNT);
             for (int methodId = 0; methodId < methodCount; ++methodId) {
-                final MethodMetricsInfo info = METHOD_ARR.get(methodId);
+                final MethodMetricsInfo info = METRICS.get(methodId);
                 if (info == null) {
                     continue;
                 }

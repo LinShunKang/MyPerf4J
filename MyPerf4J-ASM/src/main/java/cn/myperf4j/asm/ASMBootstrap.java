@@ -1,9 +1,7 @@
 package cn.myperf4j.asm;
 
-import cn.myperf4j.asm.aop.ProfilingAspect;
 import cn.myperf4j.base.config.ProfilingConfig;
 import cn.myperf4j.base.config.RecorderConfig;
-import cn.myperf4j.base.util.Logger;
 import cn.myperf4j.core.AbstractBootstrap;
 import cn.myperf4j.core.recorder.AbstractRecorderMaintainer;
 
@@ -34,17 +32,6 @@ public final class ASMBootstrap extends AbstractBootstrap {
 
     @Override
     public boolean initOther() {
-        return initProfilerAspect();
-    }
-
-    private boolean initProfilerAspect() {
-        try {
-            ProfilingAspect.setRecorderMaintainer((ASMRecorderMaintainer) maintainer);
-            ProfilingAspect.setRunning(true);
-            return true;
-        } catch (Exception e) {
-            Logger.error("ASMBootstrap.initProfilerAspect()", e);
-        }
-        return false;
+        return true;
     }
 }

@@ -30,9 +30,6 @@ public class AbstractBench {
 
         final ASMRecorderMaintainer maintainer = ASMRecorderMaintainer.getInstance();
         maintainer.addRecorder(0, ProfilingParams.of(1000, 16));
-
-        ProfilingAspect.setRunning(true);
-        ProfilingAspect.setRecorderMaintainer(maintainer);
     }
 
     @TearDown

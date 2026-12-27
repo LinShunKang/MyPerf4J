@@ -1,7 +1,9 @@
 package cn.myperf4j.asm.aop;
 
 import cn.myperf4j.asm.ASMRecorderMaintainer;
+import cn.myperf4j.base.config.ProfilingConfig;
 import cn.myperf4j.base.config.ProfilingParams;
+import cn.myperf4j.base.config.RecorderConfig;
 import cn.myperf4j.base.util.Logger;
 import cn.myperf4j.core.MethodTagMaintainer;
 import cn.myperf4j.core.recorder.Recorder;
@@ -15,9 +17,7 @@ public final class ProfilingAspect {
 
     private static final MethodTagMaintainer methodTagMaintainer = MethodTagMaintainer.getInstance();
 
-    private static ASMRecorderMaintainer recorderMaintainer;
-
-    private static boolean running;
+    private static final ASMRecorderMaintainer recorderMaintainer = ASMRecorderMaintainer.getInstance();
 
     private ProfilingAspect() {
         //empty
@@ -25,22 +25,19 @@ public final class ProfilingAspect {
 
     public static void profiling(final long startNanos, final int methodTagId) {
         try {
-            final Recorder recorder;
-            if (running && (recorder = recorderMaintainer.getRecorder(methodTagId)) != null) {
-                recorder.recordTime(startNanos, System.nanoTime());
-            }
+            //已注入该方法调用的 methodTagId 对应 Recorder 恒非空，所以不需要判空
+            recorderMaintainer.getRecorder(methodTagId).recordTime(startNanos, System.nanoTime());
         } catch (Throwable t) {
-            Logger.error("ProfilingAspect.profiling(" + startNanos + ", " + methodTagId + ", "
-                    + MethodTagMaintainer.getInstance().getMethodTag(methodTagId) + ")", t);
+            Logger.error("ProfilingAspect.profiling(" + startNanos + ", " + methodTagId + ")", t);
         }
     }
 
     //InvocationHandler.invoke(Object proxy, Method method, Object[] args)
     public static void profiling(final long startNanos, final Method method) {
         try {
-            final int methodTagId;
-            if (running && (methodTagId = methodTagMaintainer.addMethodTag(method)) >= 0) {
-                final Recorder recorder = getRecorder(methodTagId);
+            final int methodTagId = methodTagMaintainer.addMethodTag(method);
+            if (methodTagId >= 0) {
+                final Recorder recorder = getRecorder(methodTagId, method);
                 recorder.recordTime(startNanos, System.nanoTime());
             }
         } catch (Throwable t) {
@@ -48,7 +45,7 @@ public final class ProfilingAspect {
         }
     }
 
-    private static Recorder getRecorder(int methodTagId) {
+    private static Recorder getRecorder(final int methodTagId, final Method method) {
         final Recorder recorder = recorderMaintainer.getRecorder(methodTagId);
         if (recorder != null) {
             return recorder;
@@ -60,20 +57,16 @@ public final class ProfilingAspect {
                 return newRec;
             }
 
-            recorderMaintainer.addRecorder(methodTagId, ProfilingParams.of(3000, 10));
+            final RecorderConfig recorderConf = ProfilingConfig.recorderConfig();
+            final ProfilingParams params = recorderConf != null
+                    ? recorderConf.getProfilingParam(resolveMethodKey(method))
+                    : ProfilingParams.of(1024, 32);
+            recorderMaintainer.addRecorder(methodTagId, params);
             return recorderMaintainer.getRecorder(methodTagId);
         }
     }
 
-    public static void setRecorderMaintainer(ASMRecorderMaintainer maintainer) {
-        synchronized (ProfilingAspect.class) { //强制把值刷新到主存
-            recorderMaintainer = maintainer;
-        }
-    }
-
-    public static void setRunning(boolean run) {
-        synchronized (ProfilingAspect.class) { //强制把值刷新到主存
-            running = run;
-        }
+    private static String resolveMethodKey(final Method method) {
+        return method.getDeclaringClass().getName().replace('.', '/') + '/' + method.getName();
     }
 }

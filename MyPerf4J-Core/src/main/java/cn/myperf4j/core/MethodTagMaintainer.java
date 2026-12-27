@@ -17,7 +17,13 @@ import static cn.myperf4j.base.util.TypeDescUtils.getMethodParamsDesc;
  */
 public final class MethodTagMaintainer extends AbstractMethodTagMaintainer {
 
-    public static final int MAX_NUM = 1024 * 32;
+    public static final int MAX_METHOD_CNT = 1024 * 32;
+
+    private static final int MAX_PROBES = 4;
+
+    private static final int METHOD_CACHE_SIZE = 8192;
+
+    private static final int METHOD_CACHE_MASK = METHOD_CACHE_SIZE - 1;
 
     private static final MethodTagMaintainer instance = new MethodTagMaintainer();
 
@@ -25,9 +31,12 @@ public final class MethodTagMaintainer extends AbstractMethodTagMaintainer {
 
     private final AtomicInteger index = new AtomicInteger(0);
 
-    private final AtomicReferenceArray<MethodTag> methodTagArr = new AtomicReferenceArray<>(MAX_NUM);
+    private final AtomicReferenceArray<MethodTag> methodTagArr = new AtomicReferenceArray<>(MAX_METHOD_CNT);
 
-    private final ConcurrentHashMap<Method, Integer> methodMap = new ConcurrentHashMap<>(4096);
+    //为了解决 JDK21 及其之前的版本中 Method#hashCode() 每次调用都需要重新计算哈希值的问题而引入
+    private final AtomicReferenceArray<MethodIdSlot> methodIdL1Cache = new AtomicReferenceArray<>(METHOD_CACHE_SIZE);
+
+    private final ConcurrentHashMap<Method, Integer> methodIdL2Cache = new ConcurrentHashMap<>(4096);
 
     public static MethodTagMaintainer getInstance() {
         return instance;
@@ -40,9 +49,9 @@ public final class MethodTagMaintainer extends AbstractMethodTagMaintainer {
     @Override
     public int addMethodTag(MethodTag methodTag) {
         final int methodId = index.getAndIncrement();
-        if (methodId >= MAX_NUM) {
+        if (methodId >= MAX_METHOD_CNT) {
             Logger.warn("MethodTagMaintainer.addMethodTag(" + methodTag + "): methodId >= MAX_NUM: "
-                    + methodId + " >= " + MAX_NUM + ", ignored!!!");
+                    + methodId + " >= " + MAX_METHOD_CNT + ", ignored!!!");
             return -1;
         }
 
@@ -52,23 +61,69 @@ public final class MethodTagMaintainer extends AbstractMethodTagMaintainer {
 
     @Override
     public int addMethodTag(Method method) {
-        Integer tagId = methodMap.get(method);
+        if (method == null) {
+            return -1;
+        }
+
+        final int h = System.identityHashCode(method);
+        final int baseIdx = (h ^ (h >>> 13)) & METHOD_CACHE_MASK;
+        for (int p = 0; p < MAX_PROBES; ++p) {
+            final MethodIdSlot slot = methodIdL1Cache.get((baseIdx + p) & METHOD_CACHE_MASK);
+            if (slot == null) {
+                break;
+            }
+
+            if (slot.method == method) {
+                return slot.methodTagId;
+            }
+        }
+        return addMethodTagSlow(method, baseIdx);
+    }
+
+    private int addMethodTagSlow(Method method, int baseIdx) {
+        Integer tagId = methodIdL2Cache.get(method);
         if (tagId != null) {
+            cacheMethodIdSlot(baseIdx, method, tagId);
             return tagId;
         }
 
         synchronized (this) {
-            tagId = methodMap.get(method);
-            if (tagId != null) {
-                return tagId;
-            }
+            tagId = methodIdL2Cache.get(method);
+            if (tagId == null) {
+                final int newTagId = addMethodTag(createMethodTag(method));
+                if (newTagId < 0) {
+                    return -1;
+                }
 
-            tagId = addMethodTag(createMethodTag(method));
-            if (tagId >= 0) {
-                methodMap.put(method, tagId);
+                methodIdL2Cache.put(method, tagId = newTagId);
             }
         }
+
+        cacheMethodIdSlot(baseIdx, method, tagId);
         return tagId;
+    }
+
+    private void cacheMethodIdSlot(int baseIdx, Method method, int methodTagId) {
+        final MethodIdSlot newSlot = new MethodIdSlot(method, methodTagId);
+        for (int p = 0; p < MAX_PROBES; ++p) {
+            final int idx = (baseIdx + p) & METHOD_CACHE_MASK;
+            final MethodIdSlot cur = methodIdL1Cache.get(idx);
+            if (cur != null) {
+                if (cur.method == method) {
+                    return;
+                }
+                continue;
+            }
+
+            if (methodIdL1Cache.compareAndSet(idx, null, newSlot)) {
+                return;
+            }
+
+            final MethodIdSlot witness = methodIdL1Cache.get(idx);
+            if (witness != null && witness.method == method) {
+                return;
+            }
+        }
     }
 
     private static MethodTag createMethodTag(Method method) {
@@ -82,7 +137,7 @@ public final class MethodTagMaintainer extends AbstractMethodTagMaintainer {
 
     @Override
     public MethodTag getMethodTag(int methodId) {
-        if (methodId >= 0 && methodId < MAX_NUM) {
+        if (0 <= methodId && methodId < MAX_METHOD_CNT) {
             return methodTagArr.get(methodId);
         }
         return null;
@@ -90,6 +145,18 @@ public final class MethodTagMaintainer extends AbstractMethodTagMaintainer {
 
     @Override
     public int getMethodTagCount() {
-        return Math.min(index.get(), MAX_NUM);
+        return Math.min(index.get(), MAX_METHOD_CNT);
+    }
+
+    private static final class MethodIdSlot {
+
+        private final Method method;
+
+        private final int methodTagId;
+
+        MethodIdSlot(Method method, int methodTagId) {
+            this.method = method;
+            this.methodTagId = methodTagId;
+        }
     }
 }

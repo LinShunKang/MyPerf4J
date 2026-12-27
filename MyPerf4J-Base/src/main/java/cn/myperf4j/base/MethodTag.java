@@ -91,7 +91,7 @@ public final class MethodTag {
                                                     String className,
                                                     String methodName,
                                                     String methodParamDesc) {
-        String classLevel = LevelMappingFilter.getClassLevel(className);
+        final String classLevel = LevelMappingFilter.getClassLevel(className);
         return new MethodTag(fullClassName, className, methodName, methodParamDesc, TYPE_DYNAMIC_PROXY, classLevel);
     }
 }

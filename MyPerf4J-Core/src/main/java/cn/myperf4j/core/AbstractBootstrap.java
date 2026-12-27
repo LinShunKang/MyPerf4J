@@ -337,7 +337,7 @@ public abstract class AbstractBootstrap {
                 }
 
                 final List<String> strList = splitAsList(value, ':');
-                if (strList.size() != 2) {
+                if (strList.size() < 2) {
                     continue;
                 }
 

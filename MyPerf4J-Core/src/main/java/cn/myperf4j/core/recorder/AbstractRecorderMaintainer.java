@@ -24,7 +24,7 @@ import static cn.myperf4j.base.constant.PropertyValues.Recorder.MIN_BACKUP_RECOR
 import static cn.myperf4j.base.util.concurrent.ThreadUtils.newThreadFactory;
 import static cn.myperf4j.core.MethodMetricsCalculator.calMetrics;
 import static cn.myperf4j.core.MethodMetricsHistogram.recordNoneMetrics;
-import static cn.myperf4j.core.MethodTagMaintainer.MAX_NUM;
+import static cn.myperf4j.core.MethodTagMaintainer.MAX_METHOD_CNT;
 import static java.util.concurrent.TimeUnit.MILLISECONDS;
 
 /**
@@ -66,7 +66,7 @@ public abstract class AbstractRecorderMaintainer implements Scheduler {
     private boolean initRecorders(int backupRecordersCount) {
         recordersList = new ArrayList<>(backupRecordersCount + 1);
         for (int i = 0; i < backupRecordersCount + 1; ++i) {
-            recordersList.add(new Recorders(new AtomicReferenceArray<Recorder>(MAX_NUM)));
+            recordersList.add(new Recorders(new AtomicReferenceArray<>(MAX_METHOD_CNT)));
         }
 
         curRecorders = recordersList.get(curIndex);
