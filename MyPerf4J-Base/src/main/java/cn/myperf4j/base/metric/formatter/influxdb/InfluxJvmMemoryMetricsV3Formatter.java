@@ -7,6 +7,7 @@ import cn.myperf4j.base.metric.formatter.BinaryMetricsFormatter;
 
 import java.util.List;
 
+import static cn.myperf4j.base.io.Bytes.EMPTY_BYTES;
 import static cn.myperf4j.base.metric.formatter.influxdb.InfluxDBFields.F_COMMITTED;
 import static cn.myperf4j.base.metric.formatter.influxdb.InfluxDBFields.F_INIT;
 import static cn.myperf4j.base.metric.formatter.influxdb.InfluxDBFields.F_MAX;
@@ -18,6 +19,7 @@ import static cn.myperf4j.base.metric.formatter.influxdb.InfluxDBTags.T_POOL_NAM
 import static cn.myperf4j.base.metric.formatter.influxdb.InfluxDBValues.V_APP_NAME;
 import static cn.myperf4j.base.metric.formatter.influxdb.InfluxDBValues.V_HOST;
 import static cn.myperf4j.base.util.LineProtocolUtils.processTagOrField;
+import static cn.myperf4j.base.util.collections.ListUtils.isEmpty;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 /**
@@ -29,6 +31,10 @@ public class InfluxJvmMemoryMetricsV3Formatter implements BinaryMetricsFormatter
 
     @Override
     public Bytes format(List<JvmMemoryMetricsV3> metricsList, long startMillis, long stopMillis) {
+        if (isEmpty(metricsList)) {
+            return EMPTY_BYTES;
+        }
+
         try (BytesBuilder bb = BB_TL.get()) {
             final long startNanos = startMillis * 1000 * 1000L;
             for (JvmMemoryMetricsV3 metrics : metricsList) {

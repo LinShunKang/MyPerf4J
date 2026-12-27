@@ -21,8 +21,11 @@ public final class JvmMemoryV3Collector {
     public static List<JvmMemoryMetricsV3> collectMemoryMetrics() {
         final List<MemoryPoolMXBean> mxBeanList = ManagementFactory.getMemoryPoolMXBeans();
         final List<JvmMemoryMetricsV3> result = new ArrayList<>(mxBeanList.size() + 2);
-        for (final MemoryPoolMXBean memoryPool : mxBeanList) {
-            result.add(generateMetrics(memoryPool.getName(), memoryPool.getUsage()));
+        for (final MemoryPoolMXBean pool : mxBeanList) {
+            final MemoryUsage usage = pool.getUsage();
+            if (usage != null) {
+                result.add(generateMetrics(pool.getName(), usage));
+            }
         }
 
         final MemoryMXBean memoryMXBean = ManagementFactory.getMemoryMXBean();

@@ -8,6 +8,7 @@ import cn.myperf4j.base.metric.formatter.BinaryMetricsFormatter;
 
 import java.util.List;
 
+import static cn.myperf4j.base.io.Bytes.EMPTY_BYTES;
 import static cn.myperf4j.base.metric.formatter.influxdb.InfluxDBFields.F_AVG;
 import static cn.myperf4j.base.metric.formatter.influxdb.InfluxDBFields.F_COUNT;
 import static cn.myperf4j.base.metric.formatter.influxdb.InfluxDBFields.F_MAX;
@@ -37,8 +38,6 @@ import static java.nio.charset.StandardCharsets.UTF_8;
  * Created by LinShunkang on 2020/5/17
  */
 public final class InfluxMethodMetricsFormatter implements BinaryMetricsFormatter<MethodMetrics> {
-
-    private static final Bytes EMPTY_BYTES = Bytes.copy(new byte[0]);
 
     private static final byte[] MEASUREMENTS = "method_metrics".getBytes(UTF_8);
 

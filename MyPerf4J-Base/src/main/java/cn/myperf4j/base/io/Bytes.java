@@ -5,11 +5,14 @@ import java.util.Arrays;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.util.Arrays.copyOf;
+import static java.util.Arrays.copyOfRange;
 
 /**
  * Created by LinShunkang on 2026/08/19
  */
 public final class Bytes {
+
+    public static final Bytes EMPTY_BYTES = new Bytes(new byte[0]);
 
     private final byte[] bytes;
 
@@ -40,26 +43,6 @@ public final class Bytes {
         return bytes == null || length <= 0;
     }
 
-    @Override
-    public boolean equals(Object obj) {
-        if (obj == this) {
-            return true;
-        }
-
-        if (!(obj instanceof Bytes)) {
-            return false;
-        }
-
-        final Bytes that = (Bytes) obj;
-        return this.length == that.length
-                && Arrays.equals(this.bytes, that.bytes);
-    }
-
-    @Override
-    public int hashCode() {
-        return 31 * Arrays.hashCode(bytes) + length;
-    }
-
     public String toString(Charset charset) {
         return new String(bytes, 0, length, charset);
     }
@@ -81,6 +64,10 @@ public final class Bytes {
 
     public static Bytes copy(byte[] bytes) {
         return new Bytes(bytes.clone());
+    }
+
+    public static Bytes copy(byte[] bytes, int offset, int length) {
+        return new Bytes(copyOfRange(bytes, offset, offset + length));
     }
 
     public static Bytes unsafeWrap(byte[] bytes) {
