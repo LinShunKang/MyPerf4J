@@ -8,7 +8,7 @@ import static java.lang.System.currentTimeMillis;
  */
 public final class Logger {
 
-    private static boolean debugEnable;
+    private static volatile boolean debugEnable;
 
     private static final String PREFIX = " [MyPerf4J] ";
 

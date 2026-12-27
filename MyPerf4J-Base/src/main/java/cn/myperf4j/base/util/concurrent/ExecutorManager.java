@@ -2,8 +2,9 @@ package cn.myperf4j.base.util.concurrent;
 
 import cn.myperf4j.base.util.Logger;
 
-import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 
@@ -14,18 +15,19 @@ import java.util.concurrent.TimeUnit;
  */
 public final class ExecutorManager {
 
-    private static final Set<ExecutorService> executors = new HashSet<>();
+    private static final Set<ExecutorService> EXECUTORS = new CopyOnWriteArraySet<>();
 
     private ExecutorManager() {
         //empty
     }
 
     public static void addExecutorService(ExecutorService executor) {
-        executors.add(executor);
+        Objects.requireNonNull(executor, "executor is required!");
+        EXECUTORS.add(executor);
     }
 
     public static void stopAll(long timeout, TimeUnit unit) {
-        for (ExecutorService executor : executors) {
+        for (ExecutorService executor : EXECUTORS) {
             try {
                 executor.shutdown();
                 executor.awaitTermination(timeout, unit);

@@ -1,6 +1,8 @@
 package cn.myperf4j.base.influxdb;
 
 import cn.myperf4j.base.io.Bytes;
+import cn.myperf4j.base.util.Logger;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -17,6 +19,11 @@ public class InfluxDbV1ClientTest {
             .username("admin")
             .password("admin123")
             .build();
+
+    @BeforeEach
+    void setUp() {
+        Logger.setDebugEnable(true);
+    }
 
     @Test
     public void testIdentityWrite() {

@@ -1,43 +1,17 @@
 package cn.myperf4j.base.influxdb;
 
 import cn.myperf4j.base.http.HttpRequest;
-import cn.myperf4j.base.http.HttpRespStatus;
-import cn.myperf4j.base.http.HttpResponse;
-import cn.myperf4j.base.http.client.HttpClient;
 import cn.myperf4j.base.io.Bytes;
-import cn.myperf4j.base.io.UnsafeByteArrayOutputStream;
 import cn.myperf4j.base.util.Logger;
-import cn.myperf4j.base.util.concurrent.ExecutorManager;
 
-import java.io.IOException;
-import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.ThreadPoolExecutor;
-import java.util.zip.GZIPOutputStream;
-
-import static cn.myperf4j.base.http.HttpStatusClass.INFORMATIONAL;
-import static cn.myperf4j.base.http.HttpStatusClass.SUCCESS;
-import static cn.myperf4j.base.util.concurrent.ThreadUtils.newThreadFactory;
-import static java.util.concurrent.TimeUnit.MINUTES;
+import static cn.myperf4j.base.util.StrUtils.isNotBlank;
 
 /**
  * Created by LinShunkang on 2026/07/03
  */
-public class InfluxDbV3Client implements InfluxDbClient {
+public final class InfluxDbV3Client extends AbstractInfluxDbClient {
 
-    private static final int MIN_COMPRESS_BYTES = 1024;
-
-    private static final ThreadPoolExecutor ASYNC_EXECUTOR = new ThreadPoolExecutor(
-            1,
-            2,
-            3,
-            MINUTES,
-            new LinkedBlockingQueue<>(1024),
-            newThreadFactory("MyPerf4J-InfluxDb3Client_"),
-            new ThreadPoolExecutor.DiscardOldestPolicy());
-
-    static {
-        ExecutorManager.addExecutorService(ASYNC_EXECUTOR);
-    }
+    private static final String CLIENT_NAME = "InfluxDbV3Client";
 
     private final String url;
 
@@ -45,20 +19,19 @@ public class InfluxDbV3Client implements InfluxDbClient {
 
     private final String authorization;
 
-    private final HttpClient httpClient;
-
     public InfluxDbV3Client(Builder builder) {
+        super(builder.connectTimeout, builder.readTimeout);
         this.url = "http://" + builder.host + ":" + builder.port;
         this.writeReqUrl = buildWriteReqUrl(builder);
-        this.authorization = "Bearer " + builder.token;
-        this.httpClient = new HttpClient.Builder()
-                .connectTimeout(builder.connectTimeout)
-                .readTimeout(builder.readTimeout)
-                .build();
+        this.authorization = buildAuthorization(builder.token);
     }
 
     private String buildWriteReqUrl(Builder builder) {
         return url + "/api/v3/write_lp?no_sync=true&db=" + builder.database + "&precision=nanosecond";
+    }
+
+    private static String buildAuthorization(String token) {
+        return isNotBlank(token) ? "Bearer " + token.trim() : "";
     }
 
     @Override
@@ -68,56 +41,22 @@ public class InfluxDbV3Client implements InfluxDbClient {
         }
 
         try {
-            return writeMetrics0(generateWriteReq(content));
+            return executeWriteRequest(buildWriteReq(content, false), CLIENT_NAME);
         } catch (Throwable t) {
             Logger.error("InfluxDbV3Client.writeMetricsSync() catch Exception!", t);
         }
         return false;
     }
 
-    private HttpRequest generateWriteReq(Bytes content) throws IOException {
-        final HttpRequest.Builder reqBuilder = new HttpRequest.Builder()
-                .url(writeReqUrl)
-                .header("Authorization", authorization);
-        return contentEncoding(reqBuilder, content).build();
-    }
-
-    private HttpRequest.Builder contentEncoding(HttpRequest.Builder builder, Bytes content) throws IOException {
-        final boolean compressing = content.length() >= MIN_COMPRESS_BYTES;
-        return builder
-                .header("Content-Encoding", compressing ? "gzip" : "identity")
-                .post(compressing ? gzip(content) : Bytes.copy(content));
-    }
-
-    private Bytes gzip(Bytes content) throws IOException {
-        try (UnsafeByteArrayOutputStream bos = new UnsafeByteArrayOutputStream(content.length() / 4);
-             GZIPOutputStream gzipOs = new GZIPOutputStream(bos)) {
-            gzipOs.write(content.bytes(), 0, content.length());
-            gzipOs.finish();
-            return bos.toBytes();
+    private HttpRequest buildWriteReq(Bytes content, boolean copy) {
+        final HttpRequest.Builder reqBuilder = new HttpRequest.Builder().url(writeReqUrl);
+        if (isNotBlank(authorization)) {
+            reqBuilder.header("Authorization", authorization);
         }
-    }
 
-    private boolean writeMetrics0(HttpRequest request) {
-        try {
-            final HttpResponse response = httpClient.execute(request);
-            final HttpRespStatus status = response.getStatus();
-            if (status.statusClass() == SUCCESS) {
-                if (Logger.isDebugEnable()) {
-                    Logger.debug("InfluxDbV3Client.writeMetrics0(): respStatus=" + status.simpleString());
-                }
-                return true;
-            }
-
-            if (status.statusClass() != INFORMATIONAL && status.statusClass() != SUCCESS) {
-                Logger.warn("InfluxDbV3Client.writeMetrics0(): respStatus=" + status.simpleString());
-            }
-        } catch (IOException e) {
-            Logger.warn("InfluxDbV3Client.writeMetrics0() catch IOException!", e);
-        } catch (Throwable t) {
-            Logger.error("InfluxDbV3Client.writeMetrics0() catch Exception!", t);
-        }
-        return false;
+        final boolean compress = shouldCompress(content);
+        final Bytes payload = preparePayload(content, compress, copy);
+        return applyPayload(reqBuilder, payload, compress).build();
     }
 
     @Override
@@ -127,18 +66,18 @@ public class InfluxDbV3Client implements InfluxDbClient {
         }
 
         try {
-            final HttpRequest request = generateWriteReq(content);
-            ASYNC_EXECUTOR.execute(() -> writeMetrics0(request));
+            final HttpRequest request = buildWriteReq(content, true);
+            submitAsync(() -> executeWriteRequest(request, CLIENT_NAME));
             return true;
         } catch (Throwable t) {
-            Logger.error("InfluxDbV2Client.writeMetricsAsync(): t=" + t.getMessage(), t);
+            Logger.error("InfluxDbV3Client.writeMetricsAsync(): t=" + t.getMessage(), t);
         }
         return false;
     }
 
     @Override
     public boolean close() {
-        return true; //do nothing.
+        return true;
     }
 
     public static class Builder {

@@ -201,10 +201,6 @@ public final class HttpRequest {
                 throw new IllegalArgumentException("method " + method + " must not have a request body!");
             }
 
-            if (method.isPermitsBody() && body.isEmpty()) {
-                throw new IllegalArgumentException("method " + method + " must have a request body!");
-            }
-
             this.method = method;
             this.body = body;
             return this;

@@ -1,7 +1,5 @@
 package cn.myperf4j.base.http.server;
 
-import cn.myperf4j.base.http.HttpHeaders;
-import cn.myperf4j.base.http.HttpRequest;
 import cn.myperf4j.base.http.HttpRequest.Builder;
 import cn.myperf4j.base.http.HttpRespStatus;
 import cn.myperf4j.base.http.HttpResponse;
@@ -19,6 +17,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import static cn.myperf4j.base.http.HttpHeaders.defaultHeaders;
+import static cn.myperf4j.base.http.HttpRespStatus.OK;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 /**
@@ -37,20 +37,9 @@ public class SimpleHttpServerTest {
             .minWorkers(8)
             .maxWorkers(64)
             .acceptCnt(1024)
-            .dispatcher(new Dispatcher() {
-                @Override
-                public HttpResponse dispatch(HttpRequest request) {
-                    Logger.info(" dispatching...");
-                    return new HttpResponse(HttpRespStatus.OK, defaultHeaders(), RESP_STR.getBytes(UTF_8));
-                }
-
-                private HttpHeaders defaultHeaders() {
-                    HttpHeaders headers = new HttpHeaders(6);
-                    headers.set("User-Agent", "MyPerf4J");
-                    headers.set("Connection", "Keep-Alive");
-                    headers.set("Charset", UTF_8.name());
-                    return headers;
-                }
+            .dispatcher(request -> {
+                Logger.info(" dispatching...");
+                return new HttpResponse(OK, defaultHeaders(), RESP_STR.getBytes(UTF_8));
             })
             .build();
 

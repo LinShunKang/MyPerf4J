@@ -1,6 +1,8 @@
 package cn.myperf4j.base.influxdb;
 
 import cn.myperf4j.base.io.Bytes;
+import cn.myperf4j.base.util.Logger;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static java.util.Objects.requireNonNull;
@@ -18,6 +20,11 @@ public class InfluxDbV3ClientTest {
             .database("MyPerf4J")
             .token(requireNonNull(System.getenv("INFLUXDB3_AUTH_TOKEN")))
             .build();
+
+    @BeforeEach
+    void setUp() {
+        Logger.setDebugEnable(true);
+    }
 
     @Test
     public void testIdentityWrite() {
