@@ -2,6 +2,8 @@ package cn.myperf4j.base.util.concurrent;
 
 import cn.myperf4j.base.util.Logger;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
@@ -21,13 +23,13 @@ public final class ExecutorManager {
         //empty
     }
 
-    public static void addExecutorService(ExecutorService executor) {
+    public static synchronized void addExecutorService(ExecutorService executor) {
         Objects.requireNonNull(executor, "executor is required!");
         EXECUTORS.add(executor);
     }
 
     public static void stopAll(long timeout, TimeUnit unit) {
-        for (ExecutorService executor : EXECUTORS) {
+        for (ExecutorService executor : copyExecutors()) {
             try {
                 executor.shutdown();
                 executor.awaitTermination(timeout, unit);
@@ -36,5 +38,9 @@ public final class ExecutorManager {
                 Thread.currentThread().interrupt();
             }
         }
+    }
+
+    private static synchronized List<ExecutorService> copyExecutors() {
+        return new ArrayList<>(EXECUTORS);
     }
 }

@@ -2,11 +2,14 @@ package cn.myperf4j.base.influxdb;
 
 import cn.myperf4j.base.http.HttpRequest;
 import cn.myperf4j.base.io.Bytes;
-import cn.myperf4j.base.util.Logger;
 
 import java.util.Base64;
 import java.util.Base64.Encoder;
 
+import static cn.myperf4j.base.config.InfluxDbConfig.DEFAULT_BATCH_SIZE;
+import static cn.myperf4j.base.config.InfluxDbConfig.DEFAULT_CONNECT_TIMEOUT;
+import static cn.myperf4j.base.config.InfluxDbConfig.DEFAULT_LINGER_MS;
+import static cn.myperf4j.base.config.InfluxDbConfig.DEFAULT_READ_TIMEOUT;
 import static cn.myperf4j.base.util.StrUtils.isNotBlank;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
@@ -26,7 +29,7 @@ public final class InfluxDbV1Client extends AbstractInfluxDbClient {
     private final String authorization;
 
     public InfluxDbV1Client(Builder builder) {
-        super(builder.connectTimeout, builder.readTimeout);
+        super(CLIENT_NAME, builder.connectTimeout, builder.readTimeout, builder.batchSize, builder.lingerMs);
         this.writeReqUrl = String.format(REQ_URL_PATTERN, builder.host, builder.port, builder.database);
         this.authorization = buildAuthorization(builder);
     }
@@ -40,56 +43,15 @@ public final class InfluxDbV1Client extends AbstractInfluxDbClient {
     }
 
     @Override
-    public boolean writeMetricsSync(Bytes content) {
-        if (content == null || content.isEmpty()) {
-            return false;
-        }
-
-        try {
-            return executeWriteRequest(buildWriteReq(content, false), CLIENT_NAME);
-        } catch (Throwable t) {
-            Logger.error("InfluxDbV1Client.writeMetricsSync() catch Exception!", t);
-        }
-        return false;
-    }
-
-    @Override
-    public boolean writeMetricsAsync(Bytes content) {
-        if (content == null || content.isEmpty()) {
-            return false;
-        }
-
-        try {
-            final HttpRequest request = buildWriteReq(content, true);
-            submitAsync(() -> executeWriteRequest(request, CLIENT_NAME));
-            return true;
-        } catch (Throwable t) {
-            Logger.error("InfluxDbV1Client.writeMetricsAsync(): t=" + t.getMessage(), t);
-        }
-        return false;
-    }
-
-    private HttpRequest buildWriteReq(Bytes content, boolean copy) {
+    protected boolean doWrite(Bytes payload, boolean compressed) {
         final HttpRequest.Builder reqBuilder = new HttpRequest.Builder().url(writeReqUrl);
         if (isNotBlank(authorization)) {
             reqBuilder.header("Authorization", authorization);
         }
-
-        final boolean compress = shouldCompress(content);
-        final Bytes payload = preparePayload(content, compress, copy);
-        return applyPayload(reqBuilder, payload, compress).build();
-    }
-
-    @Override
-    public boolean close() {
-        return true;
+        return writeRequest(applyPayload(reqBuilder, payload, compressed).build());
     }
 
     public static class Builder {
-
-        private static final int DEFAULT_CONNECT_TIMEOUT = 3000;
-
-        private static final int DEFAULT_READ_TIMEOUT = 5000;
 
         private String host;
 
@@ -105,9 +67,15 @@ public final class InfluxDbV1Client extends AbstractInfluxDbClient {
 
         private int readTimeout;
 
+        private int batchSize;
+
+        private int lingerMs;
+
         public Builder() {
             this.connectTimeout = DEFAULT_CONNECT_TIMEOUT;
             this.readTimeout = DEFAULT_READ_TIMEOUT;
+            this.batchSize = DEFAULT_BATCH_SIZE;
+            this.lingerMs = DEFAULT_LINGER_MS;
         }
 
         public Builder host(String host) {
@@ -142,6 +110,16 @@ public final class InfluxDbV1Client extends AbstractInfluxDbClient {
 
         public Builder readTimeout(int readTimeout) {
             this.readTimeout = readTimeout;
+            return this;
+        }
+
+        public Builder batchSize(int batchSize) {
+            this.batchSize = batchSize;
+            return this;
+        }
+
+        public Builder lingerMs(int lingerMs) {
+            this.lingerMs = lingerMs;
             return this;
         }
 

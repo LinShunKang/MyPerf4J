@@ -8,5 +8,7 @@ public interface InfluxDbClient {
 
     boolean writeMetricsAsync(Bytes content);
 
+    void flush();
+
     boolean close();
 }

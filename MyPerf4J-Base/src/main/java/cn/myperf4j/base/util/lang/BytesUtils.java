@@ -1,9 +1,15 @@
 package cn.myperf4j.base.util.lang;
 
+import cn.myperf4j.base.io.Bytes;
+
 /**
  * Created by LinShunkang on 2026/12/27
  */
 public final class BytesUtils {
+
+    public static boolean isEmpty(Bytes bytes) {
+        return bytes == null || bytes.isEmpty();
+    }
 
     public static void writeIntLE(byte[] buf, int offset, int v) {
         if (offset < 0 || offset > buf.length - 4) {

@@ -32,6 +32,8 @@ public final class InfluxDbClientFactory {
                 .token(config.token())
                 .connectTimeout(config.connectTimeout())
                 .readTimeout(config.readTimeout())
+                .batchSize(config.batchSize())
+                .lingerMs(config.lingerMs())
                 .build();
     }
 
@@ -45,6 +47,8 @@ public final class InfluxDbClientFactory {
                 .password(config.password())
                 .connectTimeout(config.connectTimeout())
                 .readTimeout(config.readTimeout())
+                .batchSize(config.batchSize())
+                .lingerMs(config.lingerMs())
                 .build();
     }
 
@@ -57,6 +61,8 @@ public final class InfluxDbClientFactory {
                 .password(config.password())
                 .connectTimeout(config.connectTimeout())
                 .readTimeout(config.readTimeout())
+                .batchSize(config.batchSize())
+                .lingerMs(config.lingerMs())
                 .build();
     }
 

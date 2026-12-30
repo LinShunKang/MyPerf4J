@@ -11,6 +11,13 @@ public final class NumUtils {
         //empty
     }
 
+    public static int clamp(long value, int min, int max) {
+        if (min > max) {
+            throw new IllegalArgumentException(min + " > " + max);
+        }
+        return (int) Math.min(max, Math.max(value, min));
+    }
+
     public static boolean isPowerOfTwo(int i) {
         return i > 0 && (i & (i - 1)) == 0;
     }

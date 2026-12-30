@@ -87,6 +87,10 @@ public interface PropertyKeys {
         ConfigKey CONN_TIMEOUT = ConfigKey.of("influxdb.conn_timeout", "influxdb.conn_timeout");
 
         ConfigKey READ_TIMEOUT = ConfigKey.of("influxdb.read_timeout", "influxdb.read_timeout");
+
+        ConfigKey BATCH_SIZE = ConfigKey.of("influxdb.batch_size", "influxdb.batch_size");
+
+        ConfigKey LINGER_MS = ConfigKey.of("influxdb.linger_ms", "influxdb.linger_ms");
     }
 
     interface Filter {

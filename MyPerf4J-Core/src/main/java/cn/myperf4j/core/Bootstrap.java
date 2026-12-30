@@ -17,6 +17,7 @@ import cn.myperf4j.base.http.server.SimpleHttpServer;
 import cn.myperf4j.base.util.Logger;
 import cn.myperf4j.base.util.StrUtils;
 import cn.myperf4j.base.util.concurrent.ExecutorManager;
+import cn.myperf4j.base.util.concurrent.ShutdownManager;
 import cn.myperf4j.core.recorder.RecorderMaintainer;
 import cn.myperf4j.core.scheduler.JvmMetricsScheduler;
 
@@ -274,6 +275,7 @@ public final class Bootstrap {
             Logger.info("ENTER ShutdownHook...");
             try {
                 ExecutorManager.stopAll(6, SECONDS);
+                ShutdownManager.closeAll();
             } finally {
                 Logger.info("EXIT ShutdownHook...");
             }

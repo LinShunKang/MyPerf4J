@@ -1,6 +1,7 @@
 package cn.myperf4j.base.util.io;
 
 import cn.myperf4j.base.io.Bytes;
+import cn.myperf4j.base.util.lang.BytesUtils;
 
 import java.util.Arrays;
 import java.util.zip.CRC32;
@@ -20,7 +21,7 @@ public final class GzipUtils {
     private static final ThreadLocal<GzipContext> CTX_TL = ThreadLocal.withInitial(GzipContext::new);
 
     public static Bytes compress(Bytes content) {
-        if (content == null || content.isEmpty()) {
+        if (BytesUtils.isEmpty(content)) {
             return EMPTY_BYTES;
         }
         return compress(content.bytes(), 0, content.length());

@@ -13,8 +13,10 @@ public final class InfluxDbV3Config extends InfluxDbConfig {
                             String database,
                             int connectTimeout,
                             int readTimeout,
+                            int batchSize,
+                            int lingerMs,
                             String token) {
-        super(version, host, port, database, connectTimeout, readTimeout);
+        super(version, host, port, database, connectTimeout, readTimeout, batchSize, lingerMs);
         this.token = token;
     }
 

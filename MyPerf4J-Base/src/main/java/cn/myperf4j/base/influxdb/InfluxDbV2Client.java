@@ -12,6 +12,10 @@ import java.util.Base64;
 import java.util.Base64.Encoder;
 import java.util.List;
 
+import static cn.myperf4j.base.config.InfluxDbConfig.DEFAULT_BATCH_SIZE;
+import static cn.myperf4j.base.config.InfluxDbConfig.DEFAULT_CONNECT_TIMEOUT;
+import static cn.myperf4j.base.config.InfluxDbConfig.DEFAULT_LINGER_MS;
+import static cn.myperf4j.base.config.InfluxDbConfig.DEFAULT_READ_TIMEOUT;
 import static cn.myperf4j.base.http.HttpRespStatus.UNAUTHORIZED;
 import static cn.myperf4j.base.http.HttpStatusClass.INFORMATIONAL;
 import static cn.myperf4j.base.http.HttpStatusClass.SUCCESS;
@@ -25,6 +29,8 @@ import static java.util.concurrent.TimeUnit.SECONDS;
  * Created by LinShunkang on 2022/02/02
  */
 public final class InfluxDbV2Client extends AbstractInfluxDbClient {
+
+    private static final String CLIENT_NAME = "InfluxDbV2Client";
 
     private static final String API_SIGN_IN = "/api/v2/signin";
 
@@ -47,7 +53,7 @@ public final class InfluxDbV2Client extends AbstractInfluxDbClient {
     private long lastSignInFailNano;
 
     public InfluxDbV2Client(Builder builder) {
-        super(builder.connectTimeout, builder.readTimeout);
+        super(CLIENT_NAME, builder.connectTimeout, builder.readTimeout, builder.batchSize, builder.lingerMs);
         this.url = "http://" + builder.host + ":" + builder.port;
         this.writeReqUrl = buildWriteReqUrl(builder);
         this.authorization = buildAuthorization(builder);
@@ -82,7 +88,7 @@ public final class InfluxDbV2Client extends AbstractInfluxDbClient {
             }
 
             final long now = System.nanoTime();
-            if (lastSignInFailNano != 0L && (now - lastSignInFailNano) < RELOGIN_COOLDOWN_NANOS) {
+            if (lastSignInFailNano != 0L && now - lastSignInFailNano < RELOGIN_COOLDOWN_NANOS) {
                 return false;
             }
 
@@ -138,29 +144,14 @@ public final class InfluxDbV2Client extends AbstractInfluxDbClient {
     }
 
     @Override
-    public boolean writeMetricsSync(Bytes content) {
-        if (content == null || content.isEmpty()) {
-            return false;
-        }
-
-        try {
-            final boolean compress = shouldCompress(content);
-            final Bytes payload = preparePayload(content, compress, false);
-            return writeWithSession(payload, compress);
-        } catch (Throwable t) {
-            Logger.error("InfluxDbV2Client.writeMetricsSync() catch Exception!", t);
-        }
-        return false;
-    }
-
-    private boolean writeWithSession(Bytes payload, boolean compressed) {
+    protected boolean doWrite(Bytes payload, boolean compressed) {
         if (!trySignIn()) {
             Logger.warn("InfluxDbV2Client try login fails, skip writing metrics!");
             return false;
         }
 
         final String usedCookie = this.cookie;
-        final HttpRespStatus status = executeWriteWithCookie(payload, compressed, usedCookie);
+        final HttpRespStatus status = writeWithCookie(payload, compressed, usedCookie);
         if (status == null) {
             return false;
         }
@@ -172,35 +163,35 @@ public final class InfluxDbV2Client extends AbstractInfluxDbClient {
         if (status.code() == UNAUTHORIZED.code()) {
             invalidateCookie(usedCookie);
             if (trySignIn()) {
-                final HttpRespStatus retryStatus = executeWriteWithCookie(payload, compressed, this.cookie);
+                final HttpRespStatus retryStatus = writeWithCookie(payload, compressed, this.cookie);
                 return retryStatus != null && retryStatus.statusClass() == SUCCESS;
             }
         }
         return false;
     }
 
-    private HttpRespStatus executeWriteWithCookie(Bytes payload, boolean compressed, String sessionCookie) {
+    private HttpRespStatus writeWithCookie(Bytes payload, boolean compressed, String sessionCookie) {
         final HttpRequest.Builder reqBuilder = new HttpRequest.Builder().url(writeReqUrl);
         if (isNotBlank(sessionCookie)) {
             reqBuilder.header("Cookie", sessionCookie);
         }
 
-        final HttpRequest request = applyPayload(reqBuilder, payload, compressed).build();
         try {
+            final HttpRequest request = applyPayload(reqBuilder, payload, compressed).build();
             final HttpResponse response = httpClient.execute(request);
             final HttpRespStatus status = response.getStatus();
             if (status.statusClass() == SUCCESS) {
                 if (Logger.isDebugEnable()) {
-                    Logger.debug("InfluxDbV2Client.writeMetrics0(): respStatus=" + status.simpleString());
+                    Logger.debug("InfluxDbV2Client.writeWithCookie(): respStatus=" + status.simpleString());
                 }
             } else if (status.statusClass() != INFORMATIONAL) {
-                Logger.warn("InfluxDbV2Client.writeMetrics0(): respStatus=" + status.simpleString());
+                Logger.warn("InfluxDbV2Client.writeWithCookie(): respStatus=" + status.simpleString());
             }
             return status;
         } catch (IOException e) {
-            Logger.warn("InfluxDbV2Client.writeMetrics0() catch IOException!", e);
+            Logger.warn("InfluxDbV2Client.writeWithCookie() catch IOException!", e);
         } catch (Throwable t) {
-            Logger.error("InfluxDbV2Client.writeMetrics0() catch Exception!", t);
+            Logger.error("InfluxDbV2Client.writeWithCookie() catch Exception!", t);
         }
         return null;
     }
@@ -218,24 +209,7 @@ public final class InfluxDbV2Client extends AbstractInfluxDbClient {
     }
 
     @Override
-    public boolean writeMetricsAsync(Bytes content) {
-        if (content == null || content.isEmpty()) {
-            return false;
-        }
-
-        try {
-            final boolean compressed = shouldCompress(content);
-            final Bytes payload = preparePayload(content, compressed, true);
-            submitAsync(() -> writeWithSession(payload, compressed));
-            return true;
-        } catch (Throwable t) {
-            Logger.error("InfluxDbV2Client.writeMetricsAsync(): t=" + t.getMessage(), t);
-        }
-        return false;
-    }
-
-    @Override
-    public boolean close() {
+    protected boolean doClose() {
         return trySignOut();
     }
 
@@ -266,10 +240,6 @@ public final class InfluxDbV2Client extends AbstractInfluxDbClient {
 
     public static class Builder {
 
-        private static final int DEFAULT_CONNECT_TIMEOUT = 3000;
-
-        private static final int DEFAULT_READ_TIMEOUT = 5000;
-
         private String host;
 
         private int port;
@@ -286,9 +256,15 @@ public final class InfluxDbV2Client extends AbstractInfluxDbClient {
 
         private int readTimeout;
 
+        private int batchSize;
+
+        private int lingerMs;
+
         public Builder() {
             this.connectTimeout = DEFAULT_CONNECT_TIMEOUT;
             this.readTimeout = DEFAULT_READ_TIMEOUT;
+            this.batchSize = DEFAULT_BATCH_SIZE;
+            this.lingerMs = DEFAULT_LINGER_MS;
         }
 
         public Builder host(String host) {
@@ -328,6 +304,16 @@ public final class InfluxDbV2Client extends AbstractInfluxDbClient {
 
         public Builder readTimeout(int readTimeout) {
             this.readTimeout = readTimeout;
+            return this;
+        }
+
+        public Builder batchSize(int batchSize) {
+            this.batchSize = batchSize;
+            return this;
+        }
+
+        public Builder lingerMs(int lingerMs) {
+            this.lingerMs = lingerMs;
             return this;
         }
 
