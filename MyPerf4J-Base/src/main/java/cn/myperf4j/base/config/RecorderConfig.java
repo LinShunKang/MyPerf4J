@@ -1,10 +1,8 @@
 package cn.myperf4j.base.config;
 
-import cn.myperf4j.base.util.collections.MapUtils;
-
-import java.util.Map;
-
+import static cn.myperf4j.base.config.MyProperties.getBoolean;
 import static cn.myperf4j.base.config.MyProperties.getInt;
+import static cn.myperf4j.base.constant.PropertyKeys.Recorder.ADAPTIVE_ENABLE;
 import static cn.myperf4j.base.constant.PropertyKeys.Recorder.BACKUP_COUNT;
 import static cn.myperf4j.base.constant.PropertyKeys.Recorder.SIZE_TIMING_ARR;
 import static cn.myperf4j.base.constant.PropertyKeys.Recorder.SIZE_TIMING_MAP;
@@ -20,9 +18,7 @@ public class RecorderConfig {
 
     private int timingMapSize;
 
-    private ProfilingParams commonProfilingParams;
-
-    private final Map<String, ProfilingParams> profilingParamsMap = MapUtils.createHashMap(1024);
+    private boolean adaptiveEnable = true;
 
     public int backupCount() {
         return backupCount;
@@ -48,16 +44,12 @@ public class RecorderConfig {
         this.timingMapSize = timingMapSize;
     }
 
-    public void commonProfilingParams(ProfilingParams commonProfilingParams) {
-        this.commonProfilingParams = commonProfilingParams;
+    public boolean adaptiveEnable() {
+        return adaptiveEnable;
     }
 
-    public void addProfilingParam(String methodName, int timeThreshold, int outThresholdCount) {
-        profilingParamsMap.put(methodName, ProfilingParams.of(timeThreshold, outThresholdCount));
-    }
-
-    public ProfilingParams getProfilingParam(String methodName) {
-        return profilingParamsMap.getOrDefault(methodName, commonProfilingParams);
+    public void adaptiveEnable(boolean adaptiveEnable) {
+        this.adaptiveEnable = adaptiveEnable;
     }
 
     @Override
@@ -66,8 +58,7 @@ public class RecorderConfig {
                 "backupCount=" + backupCount +
                 ", timingArrSize=" + timingArrSize +
                 ", timingMapSize=" + timingMapSize +
-                ", commonProfilingParams=" + commonProfilingParams +
-                ", profilingParamsMap=" + profilingParamsMap +
+                ", adaptiveEnable=" + adaptiveEnable +
                 '}';
     }
 
@@ -75,8 +66,8 @@ public class RecorderConfig {
         final RecorderConfig config = new RecorderConfig();
         config.backupCount(getInt(BACKUP_COUNT, 1));
         config.timingArrSize(getInt(SIZE_TIMING_ARR, 1024));
-        config.timingMapSize(getInt(SIZE_TIMING_MAP, 32));
-        config.commonProfilingParams(ProfilingParams.of(config.timingArrSize(), config.timingMapSize()));
+        config.timingMapSize(getInt(SIZE_TIMING_MAP, 128));
+        config.adaptiveEnable(getBoolean(ADAPTIVE_ENABLE, true));
         return config;
     }
 }

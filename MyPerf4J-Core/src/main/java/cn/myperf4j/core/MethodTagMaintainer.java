@@ -48,15 +48,18 @@ public final class MethodTagMaintainer extends AbstractMethodTagMaintainer {
 
     @Override
     public int addMethodTag(MethodTag methodTag) {
-        final int methodId = index.getAndIncrement();
-        if (methodId >= MAX_METHOD_CNT) {
-            Logger.warn("MethodTagMaintainer.addMethodTag(" + methodTag + "): methodId >= MAX_NUM: "
-                    + methodId + " >= " + MAX_METHOD_CNT + ", ignored!!!");
+        final int id = index.getAndIncrement();
+        if (id >= MAX_METHOD_CNT) {
+            Logger.warn("MethodTagMaintainer.addMethodTag(" + methodTag + "): id >= MAX_NUM: "
+                    + id + " >= " + MAX_METHOD_CNT + ", ignored!!!");
             return -1;
         }
 
-        methodTagArr.set(methodId, methodTag);
-        return methodId;
+        methodTagArr.set(id, methodTag);
+        if (Logger.isDebugEnable()) {
+            Logger.debug("MethodTagMaintainer.addMethodTag('" + methodTag.getSimpleDesc() + "'): id=[" + id + "]");
+        }
+        return id;
     }
 
     @Override

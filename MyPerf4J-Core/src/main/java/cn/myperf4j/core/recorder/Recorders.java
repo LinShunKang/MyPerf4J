@@ -31,7 +31,15 @@ public class Recorders {
 
     public void setRecorder(int index, Recorder recorder) {
         recorderArr.set(index, recorder);
-        recorderCount.incrementAndGet();
+        recorderCount.accumulateAndGet(index + 1, Math::max);
+    }
+
+    public void replaceRecorder(int index, Recorder recorder) {
+        recorderArr.set(index, recorder);
+    }
+
+    public int getRecorderCount() {
+        return recorderCount.get();
     }
 
     public int size() {
@@ -44,6 +52,10 @@ public class Recorders {
 
     public void setWriting(boolean writing) {
         this.writing = writing;
+    }
+
+    public boolean isNeedsReset() {
+        return needsReset;
     }
 
     public void setNeedsReset(boolean needsReset) {

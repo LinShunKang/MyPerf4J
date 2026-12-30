@@ -1,6 +1,5 @@
 package cn.myperf4j.bench;
 
-import cn.myperf4j.core.recorder.DefaultRecorder;
 import cn.myperf4j.core.recorder.Recorder;
 import org.openjdk.jmh.annotations.Benchmark;
 import org.openjdk.jmh.annotations.BenchmarkMode;
@@ -36,7 +35,7 @@ public class RecorderBenchmark {
 
     @Setup
     public void setup() {
-        accurateRecorder = DefaultRecorder.getInstance(1, 1024, 64);
+        accurateRecorder = new Recorder(1, 1024, 64);
     }
 
     @Benchmark

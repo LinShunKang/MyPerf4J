@@ -4,7 +4,6 @@ import cn.myperf4j.base.MethodTag;
 import cn.myperf4j.base.metric.MethodMetrics;
 import cn.myperf4j.core.MethodMetricsCalculator;
 import cn.myperf4j.core.MethodTagMaintainer;
-import cn.myperf4j.core.recorder.DefaultRecorder;
 import cn.myperf4j.core.recorder.Recorder;
 import cn.myperf4j.core.recorder.Recorders;
 import org.openjdk.jmh.annotations.Benchmark;
@@ -51,7 +50,7 @@ public class MethodMetricsBench {
     public void setup() {
         recorders = new Recorders(new AtomicReferenceArray<>(10));
         accurateMethodTag = MethodTag.getGeneralInstance("", "Test", "Api", "accurate", "");
-        accurateRecorder = DefaultRecorder.getInstance(1, 256, 64);
+        accurateRecorder = new Recorder(1, 256, 64);
         recorders.setRecorder(methodTagMaintainer.addMethodTag(accurateMethodTag), accurateRecorder);
 
         final long startTime = System.currentTimeMillis();

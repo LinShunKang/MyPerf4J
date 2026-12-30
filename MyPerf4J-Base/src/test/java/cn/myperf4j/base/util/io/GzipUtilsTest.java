@@ -158,7 +158,8 @@ public class GzipUtilsTest {
         final int threads = 8, iterations = 80;
         final CountDownLatch startGate = new CountDownLatch(1);
         final List<Future<Void>> futures = new ArrayList<>(threads);
-        try (ExecutorService pool = Executors.newFixedThreadPool(threads)) {
+        final ExecutorService pool = Executors.newFixedThreadPool(threads);
+        try {
             for (int t = 0; t < threads; t++) {
                 final int threadIdx = t;
                 futures.add(pool.submit(() -> {
@@ -181,9 +182,11 @@ public class GzipUtilsTest {
             }
 
             startGate.countDown();
-            for (int i = 0; i < futures.size(); i++) {
-                futures.get(i).get();
+            for (Future<Void> future : futures) {
+                future.get();
             }
+        } finally {
+            pool.shutdown();
         }
     }
 

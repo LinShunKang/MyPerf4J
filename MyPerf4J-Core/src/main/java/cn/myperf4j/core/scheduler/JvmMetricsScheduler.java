@@ -1,7 +1,6 @@
 package cn.myperf4j.core.scheduler;
 
 import cn.myperf4j.base.Scheduler;
-
 import cn.myperf4j.base.metric.JvmBufferPoolMetrics;
 import cn.myperf4j.base.metric.JvmClassMetrics;
 import cn.myperf4j.base.metric.JvmCompilationMetrics;
@@ -30,8 +29,6 @@ import cn.myperf4j.base.metric.exporter.JvmMemoryMetricsExporter;
 import cn.myperf4j.base.metric.exporter.JvmMemoryMetricsV3Exporter;
 import cn.myperf4j.base.metric.exporter.JvmThreadMetricsExporter;
 import cn.myperf4j.base.util.Logger;
-
-import java.util.List;
 
 /**
  * Created by LinShunkang on 2018/8/22
@@ -77,8 +74,8 @@ public class JvmMetricsScheduler implements Scheduler {
     }
 
     @Override
-    public void run(long lastTimeSliceStartTime, long millTimeSlice) {
-        final long stopMillis = lastTimeSliceStartTime + millTimeSlice;
+    public void run(long lastTimeSliceStartTime, long millisTimeSlice) {
+        final long stopMillis = lastTimeSliceStartTime + millisTimeSlice;
         processClassMetrics(lastTimeSliceStartTime, lastTimeSliceStartTime, stopMillis);
         processGCMetrics(lastTimeSliceStartTime, lastTimeSliceStartTime, stopMillis);
         processGCMetricsV3(lastTimeSliceStartTime, lastTimeSliceStartTime, stopMillis);

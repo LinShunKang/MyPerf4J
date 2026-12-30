@@ -57,8 +57,8 @@ public class ProfilingClassAdapter extends AbstractClassAdapter {
         if (isInvocationHandler && isInvocationHandlerMethod(name, desc)) {
             return new ProfilingDynamicMethodVisitor(access, name, desc, mv);
         } else {
-            return new ProfilingMethodVisitor(access, name, desc, mv, innerClassName, fullClassName, simpleClassName,
-                    classLevel, desc4Human);
+            return new ProfilingMethodVisitor(access, name, desc, mv, fullClassName, simpleClassName, classLevel,
+                    desc4Human);
         }
     }
 }

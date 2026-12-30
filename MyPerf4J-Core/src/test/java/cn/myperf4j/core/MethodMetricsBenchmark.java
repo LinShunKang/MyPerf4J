@@ -1,7 +1,6 @@
 package cn.myperf4j.core;
 
 import cn.myperf4j.base.MethodTag;
-import cn.myperf4j.core.recorder.DefaultRecorder;
 import cn.myperf4j.core.recorder.Recorder;
 import cn.myperf4j.core.recorder.Recorders;
 
@@ -22,7 +21,7 @@ public final class MethodMetricsBenchmark {
         final Recorders recorders = new Recorders(new AtomicReferenceArray<>(10));
         final MethodTagMaintainer tagMaintainer = MethodTagMaintainer.getInstance();
         final int mid = tagMaintainer.addMethodTag(MethodTag.getGeneralInstance("", "Test", "Api", "m1", ""));
-        recorders.setRecorder(mid, DefaultRecorder.getInstance(0, 9000, 50));
+        recorders.setRecorder(mid, new Recorder(0, 9000, 50));
 
         final Recorder recorder = recorders.getRecorder(mid);
         final long start = System.nanoTime();

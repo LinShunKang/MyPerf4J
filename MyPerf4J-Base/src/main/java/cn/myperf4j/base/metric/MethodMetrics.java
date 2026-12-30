@@ -2,6 +2,8 @@ package cn.myperf4j.base.metric;
 
 import cn.myperf4j.base.MethodTag;
 
+import static java.lang.Integer.MAX_VALUE;
+
 /**
  * Created by LinShunkang on 2018/3/11
  */
@@ -153,7 +155,9 @@ public final class MethodMetrics extends Metrics {
         if (totalCount <= 0L || elapsedMillis <= 0L) {
             return 0;
         }
-        return (int) ((totalCount * 1000L) / elapsedMillis);
+
+        final long rps = (totalCount * 1000L) / elapsedMillis;
+        return rps > MAX_VALUE ? MAX_VALUE : (int) rps;
     }
 
     @Override

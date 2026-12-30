@@ -46,14 +46,23 @@ public final class Logger {
         }
     }
 
+    public static void debug(String msg, Throwable t) {
+        if (debugEnable) {
+            synchronized (System.out) {
+                System.out.println(getPrefix(DEBUG_LEVEL) + msg + " has exception.");
+                t.printStackTrace(System.out);
+            }
+        }
+    }
+
     public static void warn(String msg) {
         System.out.println(getPrefix(WARN_LEVEL) + msg);
     }
 
-    public static void warn(String msg, Throwable throwable) {
+    public static void warn(String msg, Throwable t) {
         synchronized (System.out) {
-            System.out.println(getPrefix(WARN_LEVEL) + msg + " " + throwable.getMessage());
-            throwable.printStackTrace(System.out);
+            System.out.println(getPrefix(WARN_LEVEL) + msg + " has exception.");
+            t.printStackTrace(System.out);
         }
     }
 
@@ -61,10 +70,10 @@ public final class Logger {
         System.err.println(getPrefix(ERROR_LEVEL) + msg);
     }
 
-    public static void error(String msg, Throwable throwable) {
+    public static void error(String msg, Throwable t) {
         synchronized (System.err) {
-            System.err.println(getPrefix(ERROR_LEVEL) + msg + " " + throwable.getMessage());
-            throwable.printStackTrace(System.err);
+            System.err.println(getPrefix(ERROR_LEVEL) + msg + " has exception.");
+            t.printStackTrace(System.err);
         }
     }
 }

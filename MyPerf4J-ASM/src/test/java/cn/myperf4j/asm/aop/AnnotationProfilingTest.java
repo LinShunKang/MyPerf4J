@@ -1,6 +1,5 @@
 package cn.myperf4j.asm.aop;
 
-import cn.myperf4j.asm.ASMRecorderMaintainer;
 import cn.myperf4j.base.MethodTag;
 import cn.myperf4j.base.buffer.LongBuf;
 import cn.myperf4j.base.config.BasicConfig;
@@ -8,12 +7,12 @@ import cn.myperf4j.base.config.FilterConfig;
 import cn.myperf4j.base.config.MetricsConfig;
 import cn.myperf4j.base.config.ProfilingConfig;
 import cn.myperf4j.base.config.ProfilingFilter;
-import cn.myperf4j.base.config.ProfilingParams;
 import cn.myperf4j.base.config.RecorderConfig;
 import cn.myperf4j.base.metric.MethodMetrics;
 import cn.myperf4j.base.metric.exporter.MethodMetricsExporter;
 import cn.myperf4j.core.MethodTagMaintainer;
 import cn.myperf4j.core.recorder.Recorder;
+import cn.myperf4j.core.recorder.RecorderMaintainer;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -87,7 +86,6 @@ public class AnnotationProfilingTest {
             recorderConfig.backupCount(1);
             recorderConfig.timingArrSize(1024);
             recorderConfig.timingMapSize(32);
-            recorderConfig.commonProfilingParams(ProfilingParams.of(1024, 32));
             ProfilingConfig.recorderConfig(recorderConfig);
         }
     }
@@ -100,12 +98,7 @@ public class AnnotationProfilingTest {
         ProfilingFilter.addIncludeAnnotation(TARGET_ANNO_NAME);
         ProfilingFilter.addIncludeAnnotation(CLASS_RETENTION_ANNO_NAME);
 
-        final ASMRecorderMaintainer maintainer = ASMRecorderMaintainer.getInstance();
-        try {
-            maintainer.getRecorder(0);
-        } catch (NullPointerException ignored) {
-            Assertions.assertTrue(maintainer.initial(new NoOpExporter(), 1));
-        }
+        RecorderMaintainer.getInstance().initial(new NoOpExporter(), ProfilingConfig.recorderConfig());
     }
 
     @Test
@@ -179,8 +172,7 @@ public class AnnotationProfilingTest {
 
         final String innerName = "sample/anno/MethodAnnotatedService";
         final byte[] rawBytes = buildMethodAnnotatedServiceBytes(innerName);
-        final byte[] transformed = transformer.transform(
-                getClass().getClassLoader(), innerName, null, null, rawBytes);
+        final byte[] transformed = transformer.transform(getClass().getClassLoader(), innerName, null, null, rawBytes);
         Assertions.assertNotSame(rawBytes, transformed);
         Assertions.assertEquals(startTagId + 2, tagMaintainer.getMethodTagCount());
 
@@ -273,10 +265,10 @@ public class AnnotationProfilingTest {
     }
 
     private static long countRecordedCalls(int methodTagId) {
-        final Recorder recorder = ASMRecorderMaintainer.getInstance().getRecorder(methodTagId);
+        final Recorder recorder = RecorderMaintainer.getInstance().getRecorder(methodTagId);
         Assertions.assertNotNull(recorder);
         Assertions.assertTrue(recorder.hasRecord());
-        try (LongBuf buf = new LongBuf(recorder.getDiffCount())) {
+        try (LongBuf buf = new LongBuf(recorder.estimateDiffCount())) {
             return recorder.fillSortedRecords(buf);
         }
     }
@@ -405,8 +397,7 @@ public class AnnotationProfilingTest {
     }
 
     private static void emitIdentityStringMethod(ClassWriter cw, String name) {
-        final MethodVisitor mv = cw.visitMethod(
-                ACC_PUBLIC, name, "(Ljava/lang/String;)Ljava/lang/String;", null, null);
+        final MethodVisitor mv = cw.visitMethod(ACC_PUBLIC, name, "(Ljava/lang/String;)Ljava/lang/String;", null, null);
         mv.visitCode();
         mv.visitVarInsn(ALOAD, 1);
         mv.visitInsn(ARETURN);

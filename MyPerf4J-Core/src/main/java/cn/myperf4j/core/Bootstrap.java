@@ -2,7 +2,6 @@ package cn.myperf4j.core;
 
 import cn.myperf4j.base.Scheduler;
 import cn.myperf4j.base.Version;
-import cn.myperf4j.base.config.BasicConfig;
 import cn.myperf4j.base.config.FilterConfig;
 import cn.myperf4j.base.config.HttpServerConfig;
 import cn.myperf4j.base.config.LevelMappingFilter;
@@ -10,30 +9,24 @@ import cn.myperf4j.base.config.MetricsConfig;
 import cn.myperf4j.base.config.MyProperties;
 import cn.myperf4j.base.config.ProfilingConfig;
 import cn.myperf4j.base.config.ProfilingFilter;
-import cn.myperf4j.base.config.RecorderConfig;
 import cn.myperf4j.base.constant.PropertyValues.Separator;
 import cn.myperf4j.base.http.HttpHeaders;
 import cn.myperf4j.base.http.HttpResponse;
 import cn.myperf4j.base.http.server.Dispatcher;
 import cn.myperf4j.base.http.server.SimpleHttpServer;
-import cn.myperf4j.base.metric.exporter.MethodMetricsExporter;
 import cn.myperf4j.base.util.Logger;
-import cn.myperf4j.base.util.NumUtils;
 import cn.myperf4j.base.util.StrUtils;
 import cn.myperf4j.base.util.concurrent.ExecutorManager;
-import cn.myperf4j.core.recorder.AbstractRecorderMaintainer;
+import cn.myperf4j.core.recorder.RecorderMaintainer;
 import cn.myperf4j.core.scheduler.JvmMetricsScheduler;
 
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.lang.management.ManagementFactory;
-import java.lang.management.RuntimeMXBean;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.List;
 import java.util.Properties;
-import java.util.Set;
 
 import static cn.myperf4j.base.config.BasicConfig.loadBasicConfig;
 import static cn.myperf4j.base.config.FilterConfig.loadFilterConfig;
@@ -66,115 +59,94 @@ import static java.util.concurrent.TimeUnit.SECONDS;
 /**
  * Created by LinShunkang on 2018/4/11
  */
-public abstract class AbstractBootstrap {
+public final class Bootstrap {
 
-    private volatile boolean initStatus;
+    private static boolean initialized;
 
-    protected MethodMetricsExporter methodMetricsExporter;
+    private Bootstrap() {
+    }
 
-    protected AbstractRecorderMaintainer maintainer;
-
-    public final boolean initial() {
+    public static synchronized boolean initial() {
         try {
-            if (initStatus) {
-                Logger.warn("AbstractBootstrap is already init.");
+            if (initialized) {
+                Logger.warn("Bootstrap is already initialized.");
                 return true;
             }
 
             Logger.info("Thanks sincerely for using MyPerf4J.");
-            if (!(initStatus = doInitial())) {
-                Logger.error("AbstractBootstrap doInitial() FAILURE!!!");
+            if (!(initialized = doInitial())) {
+                Logger.error("Bootstrap doInitial() FAILURE!");
                 return false;
             }
 
             printBannerText();
-            Logger.info("AbstractBootstrap doInitial() SUCCESS!!!");
+            Logger.info("Bootstrap doInitial() SUCCESS!");
             return true;
         } catch (Exception e) {
-            Logger.error("AbstractBootstrap.initial()", e);
+            Logger.error("Bootstrap.initial()", e);
         }
         return false;
     }
 
-    private boolean doInitial() {
+    private static boolean doInitial() {
         if (!initProperties()) {
-            Logger.error("AbstractBootstrap initProperties() FAILURE!!!");
+            Logger.error("Bootstrap initProperties() FAILURE!");
             return false;
         }
 
         if (!initProfilingConfig()) {
-            Logger.error("AbstractBootstrap initProfilingConfig() FAILURE!!!");
+            Logger.error("Bootstrap initProfilingConfig() FAILURE!");
             return false;
         }
 
         if (!initLogger()) {
-            Logger.error("AbstractBootstrap initLogger() FAILURE!!!");
+            Logger.error("Bootstrap initLogger() FAILURE!");
             return false;
         }
 
         if (!initPackageFilter()) {
-            Logger.error("AbstractBootstrap initPackageFilter() FAILURE!!!");
+            Logger.error("Bootstrap initPackageFilter() FAILURE!");
             return false;
         }
 
         if (!initClassLoaderFilter()) {
-            Logger.error("AbstractBootstrap initClassLoaderFilter() FAILURE!!!");
+            Logger.error("Bootstrap initClassLoaderFilter() FAILURE!");
             return false;
         }
 
         if (!initAnnotationFilter()) {
-            Logger.error("AbstractBootstrap initAnnotationFilter() FAILURE!!!");
+            Logger.error("Bootstrap initAnnotationFilter() FAILURE!");
             return false;
         }
 
         if (!initMethodFilter()) {
-            Logger.error("AbstractBootstrap initMethodFilter() FAILURE!!!");
+            Logger.error("Bootstrap initMethodFilter() FAILURE!");
             return false;
         }
 
         if (!initClassLevelMapping()) {
-            Logger.error("AbstractBootstrap initClassLevelMapping() FAILURE!!!");
-            return false;
-        }
-
-        if (!initMethodMetricsExporter()) {
-            Logger.error("AbstractBootstrap initMethodMetricsExporter() FAILURE!!!");
-            return false;
-        }
-
-        if (!initProfilingParams()) {
-            Logger.error("AbstractBootstrap initProfilingParams() FAILURE!!!");
-            return false;
-        }
-
-        if (!initRecorderMaintainer()) {
-            Logger.error("AbstractBootstrap initRecorderMaintainer() FAILURE!!!");
+            Logger.error("Bootstrap initClassLevelMapping() FAILURE!");
             return false;
         }
 
         if (!initShutDownHook()) {
-            Logger.error("AbstractBootstrap initShutDownHook() FAILURE!!!");
+            Logger.error("Bootstrap initShutDownHook() FAILURE!");
             return false;
         }
 
         if (!initScheduler()) {
-            Logger.error("AbstractBootstrap initScheduler() FAILURE!!!");
+            Logger.error("Bootstrap initScheduler() FAILURE!");
             return false;
         }
 
         if (!initHttpServer()) {
-            Logger.error("AbstractBootstrap initHttpServer() FAILURE!!!");
-            return false;
-        }
-
-        if (!initOther()) {
-            Logger.error("AbstractBootstrap initOther() FAILURE!!!");
+            Logger.error("Bootstrap initHttpServer() FAILURE!");
             return false;
         }
         return true;
     }
 
-    private boolean initProperties() {
+    private static boolean initProperties() {
         final String configFilePath = System.getProperty(PRO_FILE_NAME, DEFAULT_PRO_FILE);
         try (InputStream in = Files.newInputStream(Paths.get(configFilePath))) {
             final Properties properties = new Properties();
@@ -182,17 +154,17 @@ public abstract class AbstractBootstrap {
             properties.put(PROPERTIES_FILE_DIR.key(), parseConfigFileDir(configFilePath));
             return MyProperties.initial(properties);
         } catch (IOException e) {
-            Logger.error("AbstractBootstrap.initProperties()", e);
+            Logger.error("Bootstrap.initProperties()", e);
         }
         return false;
     }
 
-    private String parseConfigFileDir(String configFilePath) {
+    private static String parseConfigFileDir(String configFilePath) {
         final int idx = configFilePath.lastIndexOf(File.separatorChar);
         return configFilePath.substring(0, idx + 1);
     }
 
-    private boolean initProfilingConfig() {
+    private static boolean initProfilingConfig() {
         try {
             ProfilingConfig.basicConfig(loadBasicConfig());
             ProfilingConfig.metricsConfig(loadMetricsConfig());
@@ -202,46 +174,46 @@ public abstract class AbstractBootstrap {
             ProfilingConfig.httpServerConfig(loadHttpServerConfig());
             return true;
         } catch (Exception e) {
-            Logger.error("AbstractBootstrap.initProfilingConfig()", e);
+            Logger.error("Bootstrap.initProfilingConfig()", e);
         }
         return false;
     }
 
-    private boolean initLogger() {
+    private static boolean initLogger() {
         try {
             Logger.setDebugEnable(ProfilingConfig.basicConfig().debug());
             return true;
         } catch (Exception e) {
-            Logger.error("AbstractBootstrap.initLogger()", e);
+            Logger.error("Bootstrap.initLogger()", e);
         }
         return false;
     }
 
-    private boolean initPackageFilter() {
+    private static boolean initPackageFilter() {
         try {
             final FilterConfig filterConfig = ProfilingConfig.filterConfig();
             ProfilingFilter.addAllIncludePackage(splitAsList(filterConfig.includePackages(), ELE));
             ProfilingFilter.addAllExcludePackage(splitAsList(filterConfig.excludePackages(), ELE));
             return true;
         } catch (Exception e) {
-            Logger.error("AbstractBootstrap.initPackageFilter()", e);
+            Logger.error("Bootstrap.initPackageFilter()", e);
         }
         return false;
     }
 
-    private boolean initClassLoaderFilter() {
+    private static boolean initClassLoaderFilter() {
         try {
             final FilterConfig filterConfig = ProfilingConfig.filterConfig();
             final List<String> excludeList = splitAsList(filterConfig.excludeClassLoaders(), ELE);
             excludeList.forEach(ProfilingFilter::addExcludeClassLoader);
             return true;
         } catch (Exception e) {
-            Logger.error("AbstractBootstrap.initClassLoaderFilter()", e);
+            Logger.error("Bootstrap.initClassLoaderFilter()", e);
         }
         return false;
     }
 
-    private boolean initAnnotationFilter() {
+    private static boolean initAnnotationFilter() {
         try {
             final FilterConfig filterConfig = ProfilingConfig.filterConfig();
             final List<String> includeList = splitAsList(filterConfig.includeAnnotations(), ELE);
@@ -249,25 +221,25 @@ public abstract class AbstractBootstrap {
             ProfilingFilter.addAllAnnotationScanPackages(splitAsList(filterConfig.annotationScanPackages(), ELE));
             return true;
         } catch (Exception e) {
-            Logger.error("AbstractBootstrap.initAnnotationFilter()", e);
+            Logger.error("Bootstrap.initAnnotationFilter()", e);
         }
         return false;
     }
 
-    private boolean initMethodFilter() {
+    private static boolean initMethodFilter() {
         try {
             final FilterConfig filterConfig = ProfilingConfig.filterConfig();
             final List<String> excludeList = splitAsList(filterConfig.excludeMethods(), ELE);
             excludeList.forEach(ProfilingFilter::addExcludeMethods);
             return true;
         } catch (Exception e) {
-            Logger.error("AbstractBootstrap.initMethodFilter()", e);
+            Logger.error("Bootstrap.initMethodFilter()", e);
         }
         return false;
     }
 
     //MethodLevelMapping=Controller:[*Controller];Api:[*Api,*ApiImpl];
-    private boolean initClassLevelMapping() {
+    private static boolean initClassLevelMapping() {
         try {
             final MetricsConfig metricsConfig = ProfilingConfig.metricsConfig();
             final String levelMappings = metricsConfig.classLevelMapping();
@@ -286,77 +258,18 @@ public abstract class AbstractBootstrap {
             }
             return true;
         } catch (Exception e) {
-            Logger.error("AbstractBootstrap.initClassLevelMapping()", e);
+            Logger.error("Bootstrap.initClassLevelMapping()", e);
         }
         return false;
     }
 
     //Api:[*Api,*ApiImpl]
-    private List<String> getMappingExpList(String expStr) {
+    private static List<String> getMappingExpList(String expStr) {
         expStr = expStr.substring(1, expStr.length() - 1);
         return splitAsList(expStr, Separator.ARR_ELE);
     }
 
-    private boolean initMethodMetricsExporter() {
-        try {
-            final String exporter = ProfilingConfig.metricsConfig().metricsExporter();
-            methodMetricsExporter = getMethodMetricsExporter(exporter);
-            return true;
-        } catch (Exception e) {
-            Logger.error("AbstractBootstrap.initPerfStatsProcessor()", e);
-        }
-        return false;
-    }
-
-    private boolean initProfilingParams() {
-        try {
-            final RecorderConfig recorderConf = ProfilingConfig.recorderConfig();
-            final BasicConfig basicConfig = ProfilingConfig.basicConfig();
-            final File sysFile = new File(basicConfig.sysProfilingParamsFile());
-            if (sysFile.exists() && sysFile.isFile()) {
-                Logger.info("Loading " + sysFile.getName() + " to init profiling params.");
-                addProfilingParams0(recorderConf, sysFile.getAbsolutePath());
-            }
-            return true;
-        } catch (Exception e) {
-            Logger.error("AbstractBootstrap.initProfilingParams()", e);
-        }
-        return false;
-    }
-
-    private void addProfilingParams0(RecorderConfig recorderConf, String profilingParamFile) {
-        try (InputStream in = Files.newInputStream(Paths.get(profilingParamFile))) {
-            final Properties properties = new Properties();
-            properties.load(in);
-
-            final Set<String> keys = properties.stringPropertyNames();
-            for (String key : keys) {
-                final String value = properties.getProperty(key);
-                if (value == null) {
-                    continue;
-                }
-
-                final List<String> strList = splitAsList(value, ':');
-                if (strList.size() < 2) {
-                    continue;
-                }
-
-                final int timeThreshold = NumUtils.parseInt(strList.get(0).trim(), 1000);
-                final int outThresholdCount = NumUtils.parseInt(strList.get(1).trim(), 64);
-                recorderConf.addProfilingParam(key.replace('.', '/'), timeThreshold, outThresholdCount);
-            }
-        } catch (Exception e) {
-            Logger.error("AbstractBootstrap.addProfilingParams(" + profilingParamFile + ")", e);
-        }
-    }
-
-    private boolean initRecorderMaintainer() {
-        return (maintainer = doInitRecorderMaintainer()) != null;
-    }
-
-    public abstract AbstractRecorderMaintainer doInitRecorderMaintainer();
-
-    private boolean initShutDownHook() {
+    private static boolean initShutDownHook() {
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             Logger.info("ENTER ShutdownHook...");
             try {
@@ -368,20 +281,26 @@ public abstract class AbstractBootstrap {
         return true;
     }
 
-    private boolean initScheduler() {
+    private static boolean initScheduler() {
         try {
             final MetricsConfig config = ProfilingConfig.metricsConfig();
-            LightWeightScheduler.dispatchScheduleTask(maintainer, config.methodMilliTimeSlice());
+            LightWeightScheduler.dispatchScheduleTask(buildRecorderMaintainer(), config.methodMilliTimeSlice());
             LightWeightScheduler.dispatchScheduleTask(buildJvmMetricsScheduler(), config.jvmMilliTimeSlice());
-            LightWeightScheduler.dispatchScheduleTask(buildSysGenProfilingScheduler(), 60 * 1000); //1min
             return true;
         } catch (Exception e) {
-            Logger.error("AbstractBootstrap.initScheduler()", e);
+            Logger.error("Bootstrap.initScheduler()", e);
         }
         return false;
     }
 
-    private Scheduler buildJvmMetricsScheduler() {
+    private static RecorderMaintainer buildRecorderMaintainer() {
+        final RecorderMaintainer maintainer = RecorderMaintainer.getInstance();
+        final String exporter = ProfilingConfig.metricsConfig().metricsExporter();
+        maintainer.initial(getMethodMetricsExporter(exporter), ProfilingConfig.recorderConfig());
+        return maintainer;
+    }
+
+    private static Scheduler buildJvmMetricsScheduler() {
         final String exporter = ProfilingConfig.metricsConfig().metricsExporter();
         return new JvmMetricsScheduler(
                 getClassMetricsExporter(exporter),
@@ -396,24 +315,7 @@ public abstract class AbstractBootstrap {
         );
     }
 
-    private Scheduler buildSysGenProfilingScheduler() {
-        return new Scheduler() {
-            @Override
-            public void run(long lastTimeSliceStartTime, long millTimeSlice) {
-                final RuntimeMXBean bean = ManagementFactory.getRuntimeMXBean();
-                if (bean.getUptime() >= 60 * 60 * 1000) { //60min
-                    MethodMetricsHistogram.buildSysGenProfilingFile();
-                }
-            }
-
-            @Override
-            public String name() {
-                return "ProfilingFileGenerator";
-            }
-        };
-    }
-
-    private boolean initHttpServer() {
+    private static boolean initHttpServer() {
         try {
             final HttpServerConfig config = ProfilingConfig.httpServerConfig();
             final SimpleHttpServer server = new SimpleHttpServer.Builder()
@@ -426,12 +328,12 @@ public abstract class AbstractBootstrap {
             server.startAsync();
             return true;
         } catch (Exception e) {
-            Logger.error("AbstractBootstrap.initHttpServer()", e);
+            Logger.error("Bootstrap.initHttpServer()", e);
         }
         return false;
     }
 
-    private int choseHttpServerPort(final HttpServerConfig config) {
+    private static int choseHttpServerPort(final HttpServerConfig config) {
         final int preferencePort = config.getPreferencePort();
         if (isPortAvailable(preferencePort)) {
             Logger.info("Use " + preferencePort + " as HttpServer port.");
@@ -447,7 +349,7 @@ public abstract class AbstractBootstrap {
         throw new IllegalStateException("Has no available port for HttpServer!");
     }
 
-    private Dispatcher getHttpServerDispatch() {
+    private static Dispatcher getHttpServerDispatch() {
         return request -> {
             if ("/switch/debugMode".equals(request.getPath())) {
                 Logger.setDebugEnable(request.getBoolParam("enable"));
@@ -458,9 +360,7 @@ public abstract class AbstractBootstrap {
         };
     }
 
-    public abstract boolean initOther();
-
-    private void printBannerText() {
+    private static void printBannerText() {
         Logger.info(LINE_SEPARATOR +
                 "    __  ___      ____            ______ __      __" + LINE_SEPARATOR +
                 "   /  |/  /_  __/ __ \\___  _____/ __/ // /     / /" + LINE_SEPARATOR +

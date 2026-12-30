@@ -55,6 +55,13 @@ public interface IntHashCounter {
     int size();
 
     /**
+     * Returns the current internal slot capacity of this hash counter.
+     *
+     * @return the current internal slot capacity (always a power of two)
+     */
+    int capacity();
+
+    /**
      * Removes all the mappings from this map (optional operation).
      */
     void reset();

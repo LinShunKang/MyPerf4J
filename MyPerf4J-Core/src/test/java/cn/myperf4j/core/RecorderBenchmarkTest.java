@@ -1,7 +1,6 @@
 package cn.myperf4j.core;
 
 import cn.myperf4j.base.MethodTag;
-import cn.myperf4j.core.recorder.DefaultRecorder;
 import cn.myperf4j.core.recorder.Recorder;
 import cn.myperf4j.core.recorder.Recorders;
 
@@ -24,7 +23,7 @@ public final class RecorderBenchmarkTest {
 
     public static void main(String[] args) {
         final AtomicReferenceArray<Recorder> recorderArr = new AtomicReferenceArray<>(1);
-        final Recorder recorder = DefaultRecorder.getInstance(0, 100, 50);
+        final Recorder recorder = new Recorder(0, 100, 50);
         recorderArr.set(0, recorder);
 
         final Recorders recorders = new Recorders(recorderArr);
@@ -90,7 +89,7 @@ public final class RecorderBenchmarkTest {
         try {
             countDownLatch.await();
         } catch (InterruptedException e) {
-            e.printStackTrace();
+            e.printStackTrace(System.err);
         }
         recorders.setStopTime(System.currentTimeMillis());
         executor.shutdownNow();

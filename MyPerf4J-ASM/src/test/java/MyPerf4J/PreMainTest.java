@@ -1,12 +1,12 @@
 package MyPerf4J;
 
-import cn.myperf4j.asm.ASMBootstrap;
 import cn.myperf4j.asm.aop.ProfilingTransformer;
 import cn.myperf4j.base.constant.PropertyKeys;
 import cn.myperf4j.base.constant.PropertyValues.Metrics;
 import cn.myperf4j.base.file.AutoRollingFileWriter;
 import cn.myperf4j.base.file.MinutelyRollingFileWriter;
 import cn.myperf4j.base.util.concurrent.ThreadUtils;
+import cn.myperf4j.core.Bootstrap;
 import org.junit.jupiter.api.Test;
 
 import java.io.File;
@@ -27,7 +27,7 @@ public class PreMainTest {
 
     private void test(String exporter) {
         prepare(exporter);
-        if (ASMBootstrap.getInstance().initial()) {
+        if (Bootstrap.initial()) {
             MyClassLoader loader = new MyClassLoader();
             Class<?> aClass = loader.findClass("MyPerf4J.ClassToTest");
             try {

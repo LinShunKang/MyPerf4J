@@ -1,12 +1,10 @@
 package cn.myperf4j.asm.aop;
 
-import cn.myperf4j.asm.ASMRecorderMaintainer;
 import cn.myperf4j.base.MethodTag;
 import cn.myperf4j.base.config.MetricsConfig;
 import cn.myperf4j.base.config.ProfilingConfig;
-import cn.myperf4j.base.config.RecorderConfig;
 import cn.myperf4j.core.MethodTagMaintainer;
-import cn.myperf4j.core.recorder.AbstractRecorderMaintainer;
+import cn.myperf4j.core.recorder.RecorderMaintainer;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.commons.AdviceAdapter;
@@ -20,17 +18,11 @@ public class ProfilingMethodVisitor extends AdviceAdapter {
 
     private static final String PROFILING_ASPECT_INNER_NAME = Type.getInternalName(ProfilingAspect.class);
 
-    private static final MethodTagMaintainer methodTagMaintainer = MethodTagMaintainer.getInstance();
+    private static final MethodTagMaintainer METHOD_TAG_MAINTAINER = MethodTagMaintainer.getInstance();
 
-    private static final AbstractRecorderMaintainer maintainer = ASMRecorderMaintainer.getInstance();
+    private static final RecorderMaintainer RECORDER_MAINTAINER = RecorderMaintainer.getInstance();
 
-    private static final MetricsConfig metricsConf = ProfilingConfig.metricsConfig();
-
-    private static final RecorderConfig recorderConf = ProfilingConfig.recorderConfig();
-
-    private final String innerClassName;
-
-    private final String methodName;
+    private static final MetricsConfig METRICS_CONF = ProfilingConfig.metricsConfig();
 
     private final int methodTagId;
 
@@ -40,16 +32,13 @@ public class ProfilingMethodVisitor extends AdviceAdapter {
                                   String name,
                                   String desc,
                                   MethodVisitor mv,
-                                  String innerClassName,
                                   String fullClassName,
                                   String simpleClassName,
                                   String classLevel,
                                   String humanMethodDesc) {
         super(ASM9, mv, access, name, desc);
-        this.methodName = name;
-        this.methodTagId = methodTagMaintainer.addMethodTag(
+        this.methodTagId = METHOD_TAG_MAINTAINER.addMethodTag(
                 getMethodTag(fullClassName, simpleClassName, classLevel, name, humanMethodDesc));
-        this.innerClassName = innerClassName;
     }
 
     private MethodTag getMethodTag(String fullClassName,
@@ -57,14 +46,14 @@ public class ProfilingMethodVisitor extends AdviceAdapter {
                                    String classLevel,
                                    String methodName,
                                    String humanMethodDesc) {
-        final String methodParamDesc = metricsConf.showMethodParams() ? humanMethodDesc : "";
+        final String methodParamDesc = METRICS_CONF.showMethodParams() ? humanMethodDesc : "";
         return MethodTag.getGeneralInstance(fullClassName, simpleClassName, classLevel, methodName, methodParamDesc);
     }
 
     @Override
     protected void onMethodEnter() {
         if (profiling()) {
-            maintainer.addRecorder(methodTagId, recorderConf.getProfilingParam(innerClassName + "/" + methodName));
+            RECORDER_MAINTAINER.addRecorder(methodTagId);
 
             mv.visitMethodInsn(INVOKESTATIC, "java/lang/System", "nanoTime", "()J", false);
             startTimeIdentifier = newLocal(LONG_TYPE);

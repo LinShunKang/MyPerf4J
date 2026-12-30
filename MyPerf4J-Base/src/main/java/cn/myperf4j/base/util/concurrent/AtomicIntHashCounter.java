@@ -8,6 +8,7 @@ import java.io.Serializable;
 import java.util.Arrays;
 import java.util.concurrent.locks.LockSupport;
 
+import static cn.myperf4j.base.util.NumUtils.clampPowerOfTwo;
 import static cn.myperf4j.base.util.NumUtils.composeKv;
 import static cn.myperf4j.base.util.NumUtils.isPowerOfTwo;
 import static cn.myperf4j.base.util.NumUtils.parseKey;
@@ -86,8 +87,7 @@ public class AtomicIntHashCounter implements IntHashCounter {
      * Returns a power of two size for the given target capacity.
      */
     private static int tableSizeFor(int cap) {
-        final int n = -1 >>> Integer.numberOfLeadingZeros(cap - 1);
-        return (n < 0) ? MIN_SIZE : (n >= MAX_CAPACITY) ? MAX_CAPACITY : n + 1;
+        return clampPowerOfTwo(cap, MIN_SIZE, MAX_CAPACITY);
     }
 
     private boolean CAS(final long offset, final Object oldObj, final Object newObj) {
@@ -153,6 +153,15 @@ public class AtomicIntHashCounter implements IntHashCounter {
     @Override
     public int size() {
         return (val0 == 0 ? 0 : 1) + size;
+    }
+
+    @Override
+    public int capacity() {
+        IHC cur = ihc;
+        while (cur.nextIhc != null) {
+            cur = cur.nextIhc;
+        }
+        return cur.len;
     }
 
     @Override

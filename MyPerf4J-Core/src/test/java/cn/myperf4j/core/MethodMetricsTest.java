@@ -2,7 +2,6 @@ package cn.myperf4j.core;
 
 import cn.myperf4j.base.MethodTag;
 import cn.myperf4j.base.metric.MethodMetrics;
-import cn.myperf4j.core.recorder.DefaultRecorder;
 import cn.myperf4j.core.recorder.Recorder;
 import cn.myperf4j.core.recorder.Recorders;
 import org.junit.jupiter.api.Assertions;
@@ -20,7 +19,7 @@ public class MethodMetricsTest {
 
     private final MethodTagMaintainer methodTagMaintainer = MethodTagMaintainer.getInstance();
 
-    private final Recorders recorders = new Recorders(new AtomicReferenceArray<Recorder>(10));
+    private final Recorders recorders = new Recorders(new AtomicReferenceArray<>(10));
 
     private Recorder recorder;
 
@@ -28,19 +27,19 @@ public class MethodMetricsTest {
     public void init() {
         final MethodTag methodTag = MethodTag.getGeneralInstance("", "Test", "Api", "m1", "");
         final int methodTagId = methodTagMaintainer.addMethodTag(methodTag);
-        recorder = DefaultRecorder.getInstance(methodTagId, 1000, 50);
+        recorder = new Recorder(methodTagId, 1000, 50);
     }
 
     @Test
     public void testUniformDistribution() {
-        final Recorder recorder = DefaultRecorder.getInstance(1, 128, 512);
+        final Recorder recorder = new Recorder(1, 128, 512);
         final long start = System.nanoTime();
         for (long i = 1; i <= 10000; ++i) {
             recorder.recordTime(start, start + i * 1000 * 1000);
         }
 
         final long startMillis = System.currentTimeMillis();
-        MethodTag methodTag = methodTagMaintainer.getMethodTag(recorder.getMethodTagId());
+        MethodTag methodTag = methodTagMaintainer.getMethodTag(recorder.methodTagId());
         MethodMetrics methodMetrics = calMetrics(recorder, methodTag, startMillis, startMillis + 1000);
         System.out.println(methodMetrics);
 
@@ -61,7 +60,7 @@ public class MethodMetricsTest {
         recordRecords(recorder, 1L, 10000);
 
         final long startMillis = System.currentTimeMillis();
-        final MethodTag methodTag = methodTagMaintainer.getMethodTag(recorder.getMethodTagId());
+        final MethodTag methodTag = methodTagMaintainer.getMethodTag(recorder.methodTagId());
         MethodMetrics methodMetrics = calMetrics(recorder, methodTag, startMillis, startMillis + 1000);
         System.out.println(methodMetrics);
 
@@ -95,7 +94,7 @@ public class MethodMetricsTest {
         recordRecords(recorder, 6L, 200);
 
         final long startMillis = System.currentTimeMillis();
-        final MethodTag methodTag = methodTagMaintainer.getMethodTag(recorder.getMethodTagId());
+        final MethodTag methodTag = methodTagMaintainer.getMethodTag(recorder.methodTagId());
         final MethodMetrics methodMetrics = calMetrics(recorder, methodTag, startMillis, startMillis + 1000);
         System.out.println(methodMetrics);
 
@@ -121,7 +120,7 @@ public class MethodMetricsTest {
         recordRecords(recorder, 6L, 1);
 
         final long startMillis = System.currentTimeMillis();
-        final MethodTag methodTag = methodTagMaintainer.getMethodTag(recorder.getMethodTagId());
+        final MethodTag methodTag = methodTagMaintainer.getMethodTag(recorder.methodTagId());
         final MethodMetrics methodMetrics = calMetrics(recorder, methodTag, startMillis, startMillis + 1000);
         System.out.println(methodMetrics);
 
@@ -139,7 +138,7 @@ public class MethodMetricsTest {
 
     @Test
     public void testOutThresholdUnevenDistribution() {
-        final Recorder lowThresholdRec = DefaultRecorder.getInstance(2, 128, 32);
+        final Recorder lowThresholdRec = new Recorder(2, 128, 32);
         recordRecords(lowThresholdRec, 10L, 9000);
         recordRecords(lowThresholdRec, 200L, 900);
         recordRecords(lowThresholdRec, 1000L, 99);
@@ -166,7 +165,7 @@ public class MethodMetricsTest {
         recorders.setStartTime(System.currentTimeMillis());
         recorders.setStopTime(System.currentTimeMillis() + 1000);
 
-        MethodTag methodTag = methodTagMaintainer.getMethodTag(recorder.getMethodTagId());
+        MethodTag methodTag = methodTagMaintainer.getMethodTag(recorder.methodTagId());
         MethodMetrics metrics = calMetrics(recorder, methodTag, recorders.getStartTime(), recorders.getStopTime());
         System.out.println(metrics);
         recorder.resetRecord();

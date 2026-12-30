@@ -1,10 +1,9 @@
 package cn.myperf4j.bench.profiling;
 
-import cn.myperf4j.asm.ASMRecorderMaintainer;
 import cn.myperf4j.asm.aop.ProfilingAspect;
-import cn.myperf4j.base.config.ProfilingParams;
 import cn.myperf4j.base.util.concurrent.ExecutorManager;
 import cn.myperf4j.bench.EnvUtils;
+import cn.myperf4j.core.recorder.RecorderMaintainer;
 import org.openjdk.jmh.annotations.Benchmark;
 import org.openjdk.jmh.annotations.CompilerControl;
 import org.openjdk.jmh.annotations.Scope;
@@ -28,8 +27,8 @@ public class AbstractBench {
         final boolean initASMBootstrap = EnvUtils.initASMBootstrap(60 * 1000);
         System.out.println("initASMBootstrap=" + initASMBootstrap);
 
-        final ASMRecorderMaintainer maintainer = ASMRecorderMaintainer.getInstance();
-        maintainer.addRecorder(0, ProfilingParams.of(1000, 16));
+        final RecorderMaintainer maintainer = RecorderMaintainer.getInstance();
+        maintainer.addRecorder(0);
     }
 
     @TearDown

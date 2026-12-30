@@ -22,17 +22,17 @@ public final class MethodMetricsCalculator {
 
     public static MethodMetrics calMetrics(Recorder recorder, MethodTag methodTag, long startTime, long stopTime) {
         if (!recorder.hasRecord()) {
-            return MethodMetrics.getInstance(methodTag, recorder.getMethodTagId(), startTime, stopTime);
+            return MethodMetrics.getInstance(methodTag, recorder.methodTagId(), startTime, stopTime);
         }
 
-        try (LongBuf longBuf = longBufPool.acquire(recorder.getDiffCount())) {
+        try (LongBuf longBuf = longBufPool.acquire(recorder.estimateDiffCount())) {
             final long totalCount = recorder.fillSortedRecords(longBuf);
             return calMetrics(recorder, methodTag, startTime, stopTime, longBuf, totalCount);
         } catch (Exception e) {
             Logger.error("MethodMetricsCalculator.calMetrics(" + recorder + ", " + methodTag + ", "
                     + startTime + ", " + stopTime + ")", e);
         }
-        return MethodMetrics.getInstance(methodTag, recorder.getMethodTagId(), startTime, stopTime);
+        return MethodMetrics.getInstance(methodTag, recorder.methodTagId(), startTime, stopTime);
     }
 
     private static MethodMetrics calMetrics(Recorder rec,
@@ -42,7 +42,7 @@ public final class MethodMetricsCalculator {
                                             LongBuf sortedRecords,
                                             long totalCount) {
         final int writerIdx = sortedRecords.writerIndex();
-        final MethodMetrics result = MethodMetrics.getInstance(methodTag, rec.getMethodTagId(), startTime, stopTime);
+        final MethodMetrics result = MethodMetrics.getInstance(methodTag, rec.methodTagId(), startTime, stopTime);
         if (totalCount <= 0L || writerIdx <= 0) {
             return result;
         }

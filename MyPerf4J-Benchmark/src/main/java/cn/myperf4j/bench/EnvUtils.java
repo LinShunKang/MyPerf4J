@@ -1,9 +1,9 @@
 package cn.myperf4j.bench;
 
-import cn.myperf4j.asm.ASMBootstrap;
 import cn.myperf4j.base.constant.PropertyKeys;
 import cn.myperf4j.base.file.AutoRollingFileWriter;
 import cn.myperf4j.base.file.MinutelyRollingFileWriter;
+import cn.myperf4j.core.Bootstrap;
 
 import static cn.myperf4j.base.constant.PropertyValues.Metrics.EXPORTER_LOG_STDOUT;
 
@@ -18,7 +18,7 @@ public final class EnvUtils {
 
     public static synchronized boolean initASMBootstrap(long milliTimeSlice) {
         initProperties(milliTimeSlice);
-        return ASMBootstrap.getInstance().initial();
+        return Bootstrap.initial();
     }
 
     private static void initProperties(long milliTimeSlice) {
