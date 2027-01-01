@@ -336,6 +336,48 @@ public class AsyncLoggerTest {
         }
     }
 
+    @Test
+    public void testInnerAndAnonymousClassLoggerNameResolution() throws Exception {
+        final class LocalTask {
+            //empty
+        }
+
+        final Runnable anonymousTask = new Runnable() {
+            @Override
+            public void run() {
+                //empty
+            }
+        };
+
+        final Logger staticInnerLogger = LoggerFactory.getLogger(StaticInnerTask.class);
+        Assertions.assertSame(staticInnerLogger, LoggerFactory.getLogger(StaticInnerTask.class));
+        Assertions.assertEquals("StaticInnerTask", staticInnerLogger.name());
+
+        final Logger deepNestedLogger = LoggerFactory.getLogger(StaticInnerTask.DeepNestedWorker.class);
+        Assertions.assertEquals("DeepNestedWorker", deepNestedLogger.name());
+        Assertions.assertEquals("MemberInnerHandler", LoggerFactory.getLogger(MemberInnerHandler.class).name());
+        Assertions.assertEquals("LocalTask", LoggerFactory.getLogger(LocalTask.class).name());
+
+        final String anonName = LoggerFactory.getLogger(anonymousTask.getClass()).name();
+        assertTrue(anonName.matches("^AsyncLoggerTest\\$\\d+$"), "Unexpected anonymous logger name: " + anonName);
+
+        final PrintStream origOut = System.out;
+        final ByteArrayOutputStream outBuf = new ByteArrayOutputStream();
+        try {
+            System.setOut(new PrintStream(outBuf, true, UTF_8.name()));
+            LoggerFactory.init("STDOUT");
+            staticInnerLogger.info("inner-task-done={}", 1);
+        } finally {
+            System.setOut(origOut);
+        }
+
+        final String stdoutLine = new String(outBuf.toByteArray(), UTF_8).trim();
+        final String threadTag = " [" + Thread.currentThread().getName() + "] ";
+        assertTrue(LOG_LINE_PATTERN.matcher(stdoutLine).matches(), "Unexpected stdout: " + stdoutLine);
+        assertTrue(stdoutLine.contains("INFO  StaticInnerTask" + threadTag + "inner-task-done=1"));
+        assertFalse(stdoutLine.contains("AsyncLoggerTest$StaticInnerTask"));
+    }
+
     private static void restoreSysProp(String key, String prev) {
         if (prev == null) {
             System.clearProperty(key);
@@ -355,5 +397,16 @@ public class AsyncLoggerTest {
             }
         }
         file.delete();
+    }
+
+    private static final class StaticInnerTask {
+
+        private static final class DeepNestedWorker {
+            //empty
+        }
+    }
+
+    private final class MemberInnerHandler {
+        //empty
     }
 }

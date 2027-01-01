@@ -60,7 +60,6 @@ public final class InfluxDbV2Client extends AbstractInfluxDbClient {
         this.writeReqUrl = buildWriteReqUrl(builder);
         this.authorization = buildAuthorization(builder);
         this.cookie = "";
-        this.trySignIn();
     }
 
     private String buildWriteReqUrl(Builder builder) {
@@ -73,6 +72,29 @@ public final class InfluxDbV2Client extends AbstractInfluxDbClient {
             return "Basic " + BASE64_ENCODER.encodeToString(auth.getBytes(UTF_8));
         }
         return "";
+    }
+
+    @Override
+    protected boolean doWrite(Bytes payload, boolean compressed) {
+        if (!trySignIn()) {
+            LOGGER.warn("try login fails, skip writing metrics!");
+            return false;
+        }
+
+        final String usedCookie = this.cookie;
+        final HttpRespStatus status = writeRequest(payload, compressed, usedCookie);
+        if (status.statusClass() == SUCCESS) {
+            return true;
+        }
+
+        if (status.code() == UNAUTHORIZED.code()) {
+            invalidateCookie(usedCookie);
+            if (trySignIn()) {
+                final HttpRespStatus retryStatus = writeRequest(payload, compressed, this.cookie);
+                return retryStatus.statusClass() == SUCCESS;
+            }
+        }
+        return false;
     }
 
     private boolean trySignIn() {
@@ -143,29 +165,6 @@ public final class InfluxDbV2Client extends AbstractInfluxDbClient {
             }
         }
         return sb.toString();
-    }
-
-    @Override
-    protected boolean doWrite(Bytes payload, boolean compressed) {
-        if (!trySignIn()) {
-            LOGGER.warn("try login fails, skip writing metrics!");
-            return false;
-        }
-
-        final String usedCookie = this.cookie;
-        final HttpRespStatus status = writeRequest(payload, compressed, usedCookie);
-        if (status.statusClass() == SUCCESS) {
-            return true;
-        }
-
-        if (status.code() == UNAUTHORIZED.code()) {
-            invalidateCookie(usedCookie);
-            if (trySignIn()) {
-                final HttpRespStatus retryStatus = writeRequest(payload, compressed, this.cookie);
-                return retryStatus.statusClass() == SUCCESS;
-            }
-        }
-        return false;
     }
 
     private HttpRespStatus writeRequest(Bytes payload, boolean compressed, String sessionCookie) {

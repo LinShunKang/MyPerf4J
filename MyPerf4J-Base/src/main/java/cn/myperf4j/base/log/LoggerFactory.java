@@ -31,6 +31,11 @@ public final class LoggerFactory {
     }
 
     private static String resolveLoggerName(Class<?> clazz) {
+        final String simpleName = clazz.getSimpleName();
+        if (!simpleName.isEmpty()) {
+            return simpleName;
+        }
+
         final String fullName = clazz.getName();
         final int dotIdx = fullName.lastIndexOf('.');
         return dotIdx >= 0 ? fullName.substring(dotIdx + 1) : fullName;

@@ -8,6 +8,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import static cn.myperf4j.base.util.StrUtils.trimToEmpty;
+
 /**
  * Created by LinShunkang on 2018/4/24
  */
@@ -139,13 +141,17 @@ public final class ProfilingFilter {
     }
 
     public static void addExcludeMethods(String method) {
-        if (method != null) {
-            EXCLUDE_METHODS.add(method.trim());
+        final String trimmed = trimToEmpty(method);
+        if (!trimmed.isEmpty()) {
+            EXCLUDE_METHODS.add(trimmed);
         }
     }
 
     public static void addExcludeClassLoader(String classLoader) {
-        EXCLUDE_CLASS_LOADERS.add(classLoader);
+        final String trimmed = trimToEmpty(classLoader);
+        if (!trimmed.isEmpty()) {
+            EXCLUDE_CLASS_LOADERS.add(trimmed);
+        }
     }
 
     /**
@@ -169,7 +175,10 @@ public final class ProfilingFilter {
     }
 
     public static void addIncludeAnnotation(String annotationClassName) {
-        INCLUDE_ANNOTATIONS.add("L" + annotationClassName.replace('.', '/') + ";");
+        final String trimmed = trimToEmpty(annotationClassName);
+        if (!trimmed.isEmpty()) {
+            INCLUDE_ANNOTATIONS.add("L" + trimmed.replace('.', '/') + ";");
+        }
     }
 
     /**

@@ -73,9 +73,9 @@ public final class Recorder {
 
     public void resetRecord() {
         if (hasRecord) {
+            hasRecord = false;
             timingArr.reset();
             timingMap.reset();
-            hasRecord = false;
         }
     }
 
