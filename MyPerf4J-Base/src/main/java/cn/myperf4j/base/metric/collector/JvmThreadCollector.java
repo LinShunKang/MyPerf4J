@@ -1,7 +1,8 @@
 package cn.myperf4j.base.metric.collector;
 
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 import cn.myperf4j.base.metric.JvmThreadMetrics;
-import cn.myperf4j.base.util.Logger;
 import cn.myperf4j.base.util.concurrent.ThreadUtils;
 
 import java.lang.Thread.State;
@@ -22,6 +23,8 @@ import static java.lang.Thread.State.WAITING;
  */
 public final class JvmThreadCollector {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(JvmThreadCollector.class);
+
     private static final ThreadMXBean THREAD_MX_BEAN = ManagementFactory.getThreadMXBean();
 
     private static final Method getThreadMethod = reflectGetThreadsMethod();
@@ -34,20 +37,15 @@ public final class JvmThreadCollector {
             method.setAccessible(true);
             return method;
         } catch (NoSuchMethodException e) {
-            Logger.warn("JvmThreadCollector.reflectGetThreadsMethod(): reflect getThreads Method failure!");
+            LOGGER.warn("reflectGetThreadsMethod(): reflect getThreads Method failure!");
             return null;
         }
-    }
-
-    private JvmThreadCollector() {
-        //empty
     }
 
     public static JvmThreadMetrics collectThreadMetrics() {
         int news = 0, runnable = 0, blocked = 0, waiting = 0, timedWaiting = 0, terminated = 0;
         final Thread[] threads = getThreads();
-        for (int i = 0, len = threads.length; i < len; ++i) {
-            final Thread thread = threads[i];
+        for (final Thread thread : threads) {
             if (thread == null) {
                 continue;
             }
@@ -86,10 +84,13 @@ public final class JvmThreadCollector {
         if (getThreadMethod != null) {
             try {
                 return (Thread[]) getThreadMethod.invoke(Thread.class);
-            } catch (IllegalAccessException | InvocationTargetException e) {
-                //ignore
+            } catch (IllegalAccessException | InvocationTargetException ignored) {
             }
         }
         return ThreadUtils.findThreads(systemThreadGroup, true);
+    }
+
+    private JvmThreadCollector() {
+        //empty
     }
 }

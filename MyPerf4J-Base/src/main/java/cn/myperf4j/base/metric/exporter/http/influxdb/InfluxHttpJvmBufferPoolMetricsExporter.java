@@ -2,11 +2,11 @@ package cn.myperf4j.base.metric.exporter.http.influxdb;
 
 import cn.myperf4j.base.influxdb.InfluxDbClient;
 import cn.myperf4j.base.influxdb.InfluxDbClientFactory;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 import cn.myperf4j.base.metric.JvmBufferPoolMetrics;
-import cn.myperf4j.base.metric.formatter.JvmBufferPoolMetricsFormatter;
-import cn.myperf4j.base.metric.formatter.influxdb.InfluxJvmBufferPoolMetricsFormatter;
 import cn.myperf4j.base.metric.exporter.JvmBufferPoolMetricsExporter;
-import cn.myperf4j.base.util.Logger;
+import cn.myperf4j.base.metric.formatter.influxdb.InfluxJvmBufferPoolMetricsFormatter;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,7 +18,9 @@ import java.util.concurrent.ConcurrentMap;
  */
 public class InfluxHttpJvmBufferPoolMetricsExporter implements JvmBufferPoolMetricsExporter {
 
-    private static final JvmBufferPoolMetricsFormatter METRICS_FORMATTER = new InfluxJvmBufferPoolMetricsFormatter();
+    private static final Logger LOGGER = LoggerFactory.getLogger(InfluxHttpJvmBufferPoolMetricsExporter.class);
+
+    private static final InfluxJvmBufferPoolMetricsFormatter FORMATTER = new InfluxJvmBufferPoolMetricsFormatter();
 
     private static final InfluxDbClient CLIENT = InfluxDbClientFactory.getClient();
 
@@ -26,7 +28,7 @@ public class InfluxHttpJvmBufferPoolMetricsExporter implements JvmBufferPoolMetr
 
     @Override
     public void beforeProcess(long processId, long startMillis, long stopMillis) {
-        metricsMap.put(processId, new ArrayList<JvmBufferPoolMetrics>(2));
+        metricsMap.put(processId, new ArrayList<>(2));
     }
 
     @Override
@@ -35,8 +37,7 @@ public class InfluxHttpJvmBufferPoolMetricsExporter implements JvmBufferPoolMetr
         if (metricsList != null) {
             metricsList.add(metrics);
         } else {
-            Logger.error("InfluxHttpJvmBufferPoolMetricsExporter.process(" + processId + ", " + startMillis
-                    + ", " + stopMillis + "): metricsList is null!!!");
+            LOGGER.error("process({}, {}, {}): metricsList is null!", processId, startMillis, stopMillis);
         }
     }
 
@@ -44,10 +45,9 @@ public class InfluxHttpJvmBufferPoolMetricsExporter implements JvmBufferPoolMetr
     public void afterProcess(long processId, long startMillis, long stopMillis) {
         final List<JvmBufferPoolMetrics> metricsList = metricsMap.remove(processId);
         if (metricsList != null) {
-            CLIENT.writeMetricsAsync(METRICS_FORMATTER.format(metricsList, startMillis, stopMillis));
+            CLIENT.writeMetricsAsync(FORMATTER.format(metricsList, startMillis, stopMillis));
         } else {
-            Logger.error("InfluxHttpJvmBufferPoolMetricsExporter.afterProcess(" + processId + ", " + startMillis
-                    + ", " + stopMillis + "): metricsList is null!!!");
+            LOGGER.error("afterProcess({}, {}, {}): metricsList is null!", processId, startMillis, stopMillis);
         }
     }
 }

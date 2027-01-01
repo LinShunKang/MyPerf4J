@@ -1,18 +1,19 @@
 package MyPerf4J;
 
-import cn.myperf4j.asm.ASMBootstrap;
 import cn.myperf4j.asm.aop.ProfilingTransformer;
-import cn.myperf4j.base.constant.PropertyKeys;
 import cn.myperf4j.base.constant.PropertyValues.Metrics;
-import cn.myperf4j.base.util.concurrent.ThreadUtils;
 import cn.myperf4j.base.file.AutoRollingFileWriter;
 import cn.myperf4j.base.file.MinutelyRollingFileWriter;
-import org.junit.Test;
+import cn.myperf4j.base.util.concurrent.ThreadUtils;
+import cn.myperf4j.core.Bootstrap;
+import org.junit.jupiter.api.Test;
 
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Method;
 import java.util.concurrent.TimeUnit;
+
+import static cn.myperf4j.base.constant.PropertyKeys.Basic.PROPS_FILE_NAME;
 
 /**
  * Created by LinShunkang on 2018/10/17
@@ -27,7 +28,7 @@ public class PreMainTest {
 
     private void test(String exporter) {
         prepare(exporter);
-        if (ASMBootstrap.getInstance().initial()) {
+        if (Bootstrap.initial()) {
             MyClassLoader loader = new MyClassLoader();
             Class<?> aClass = loader.findClass("MyPerf4J.ClassToTest");
             try {
@@ -37,7 +38,7 @@ public class PreMainTest {
                     method.invoke(obj);
                 }
             } catch (Exception e) {
-                e.printStackTrace();
+                e.printStackTrace(System.err);
             }
             ThreadUtils.sleepQuietly(2, TimeUnit.SECONDS);
         }
@@ -45,13 +46,13 @@ public class PreMainTest {
 
     private void prepare(String exporter) {
         String propertiesFile = "/tmp/MyPerf4J.properties";
-        System.setProperty(PropertyKeys.PRO_FILE_NAME, propertiesFile);
+        System.setProperty(PROPS_FILE_NAME, propertiesFile);
         AutoRollingFileWriter writer = new MinutelyRollingFileWriter(propertiesFile, 1);
-        writer.write("app_name=MyPerf4JTest\n");
-        writer.write("metrics.exporter=" + exporter + "\n");
-        writer.write("filter.packages.include=MyPerf4J\n");
-        writer.write("metrics.time_slice.method=1000\n");
-        writer.write("metrics.time_slice.jvm=1000\n");
+        writer.writeLine("app_name=MyPerf4JTest");
+        writer.writeLine("metrics.exporter=" + exporter);
+        writer.writeLine("filter.packages.include=MyPerf4J");
+        writer.writeLine("metrics.time_slice.method=1000");
+        writer.writeLine("metrics.time_slice.jvm=1000");
         writer.closeFile(true);
 
         new File(propertiesFile).deleteOnExit();
@@ -67,10 +68,9 @@ public class PreMainTest {
                         targetClass, null, ClassFileUtils.getClassFileContent(targetClass.getName()));
                 return defineClass(name, transformBytes, 0, transformBytes.length);
             } catch (IOException e) {
-                e.printStackTrace();
+                e.printStackTrace(System.err);
             }
             return null;
         }
     }
-
 }

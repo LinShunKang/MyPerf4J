@@ -1,6 +1,7 @@
 package cn.myperf4j.base.buffer;
 
-import cn.myperf4j.base.util.Logger;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 
 import java.util.ArrayDeque;
 import java.util.Queue;
@@ -9,6 +10,8 @@ import java.util.Queue;
  * Created by LinShunkang on 2022/08/14
  */
 public final class LongBufPool {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(LongBufPool.class);
 
     private static final int FOUR_K = 4 * 1024;
     private static final int TEN_K = 10 * 1024;
@@ -77,7 +80,7 @@ public final class LongBufPool {
         } else if (capacity == ONE_HUNDRED_K) {
             oneHundredKQueue.offer(buf);
         } else {
-            Logger.warn("LongBufPool.release(" + capacity + ") buf.capacity() is invalid!!!");
+            LOGGER.warn("release({}) buf.capacity() is invalid!", capacity);
         }
     }
 }

@@ -1,10 +1,10 @@
 package cn.myperf4j.base.metric.exporter.log.standard;
 
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 import cn.myperf4j.base.metric.JvmThreadMetrics;
-import cn.myperf4j.base.metric.formatter.JvmThreadMetricsFormatter;
-import cn.myperf4j.base.metric.formatter.standard.StdJvmThreadMetricsFormatter;
 import cn.myperf4j.base.metric.exporter.log.AbstractLogJvmThreadMetricsExporter;
-import cn.myperf4j.base.util.Logger;
+import cn.myperf4j.base.metric.formatter.standard.StdJvmThreadMetricsFormatter;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,34 +16,34 @@ import java.util.concurrent.ConcurrentMap;
  */
 public class StdLogJvmThreadMetricsExporter extends AbstractLogJvmThreadMetricsExporter {
 
-    private static final JvmThreadMetricsFormatter METRICS_FORMATTER = new StdJvmThreadMetricsFormatter();
+    private static final Logger LOGGER = LoggerFactory.getLogger(StdLogJvmThreadMetricsExporter.class);
+
+    private static final StdJvmThreadMetricsFormatter FORMATTER = new StdJvmThreadMetricsFormatter();
 
     private final ConcurrentMap<Long, List<JvmThreadMetrics>> metricsMap = new ConcurrentHashMap<>(8);
 
     @Override
     public void beforeProcess(long processId, long startMillis, long stopMillis) {
-        metricsMap.put(processId, new ArrayList<JvmThreadMetrics>(1));
+        metricsMap.put(processId, new ArrayList<>(1));
     }
 
     @Override
     public void process(JvmThreadMetrics metrics, long processId, long startMillis, long stopMillis) {
-        List<JvmThreadMetrics> metricsList = metricsMap.get(processId);
+        final List<JvmThreadMetrics> metricsList = metricsMap.get(processId);
         if (metricsList != null) {
             metricsList.add(metrics);
         } else {
-            Logger.error("StdLogJvmThreadMetricsExporter.process(" + processId + ", " + startMillis + ", "
-                    + stopMillis + "): metricsList is null!!!");
+            LOGGER.error("process({}, {}, {}): metricsList is null!", processId, startMillis, stopMillis);
         }
     }
 
     @Override
     public void afterProcess(long processId, long startMillis, long stopMillis) {
-        List<JvmThreadMetrics> metricsList = metricsMap.remove(processId);
+        final List<JvmThreadMetrics> metricsList = metricsMap.remove(processId);
         if (metricsList != null) {
-            logger.logAndFlush(METRICS_FORMATTER.format(metricsList, startMillis, stopMillis));
+            appender.appendAndFlush(FORMATTER.format(metricsList, startMillis, stopMillis));
         } else {
-            Logger.error("StdLogJvmThreadMetricsExporter.afterProcess(" + processId + ", " + startMillis + ", "
-                    + stopMillis + "): metricsList is null!!!");
+            LOGGER.error("afterProcess({}, {}, {}): metricsList is null!", processId, startMillis, stopMillis);
         }
     }
 }

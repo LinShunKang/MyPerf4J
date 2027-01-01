@@ -1,206 +1,278 @@
 package cn.myperf4j.base.file;
 
-import cn.myperf4j.base.util.Logger;
+import cn.myperf4j.base.io.CharsBuilder;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
+import cn.myperf4j.base.log.StatusLogger;
 
 import java.io.BufferedWriter;
 import java.io.File;
-import java.io.FileWriter;
+import java.io.FileOutputStream;
 import java.io.IOException;
-import java.util.Calendar;
-import java.util.Date;
+import java.io.OutputStreamWriter;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+
+import static cn.myperf4j.base.util.SysProperties.LINE_SEPARATOR;
+import static java.nio.charset.StandardCharsets.UTF_8;
 
 /**
  * Created by LinShunkang on 2018/9/7
- * 该类参考自TProfiler:
- * https://github.com/alibaba/TProfiler/blob/master/src/main/java/com/taobao/profile/utils/DailyRollingFileWriter.java
  */
 public abstract class AutoRollingFileWriter {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(AutoRollingFileWriter.class);
+
+    private static final String LOGGER_NAME = "AutoRollingFileWriter";
+
+    private static final char[] LINE_SEPARATOR_CHARS = LINE_SEPARATOR.toCharArray();
+
     private static final int MAX_INACTIVITY_EPOCHS = 30;
+
+    private static final int BUFFER_SIZE = 64 * 1024;
 
     private final String fileName;
 
+    private final File activeFile;
+
     private final int reserveFileCount;
 
-    private volatile String rollingFileName;
+    private final Clock clock;
+
+    private final ZoneId zoneId;
+
+    private final RollingTimeUnit rollingUnit;
+
+    private final DateTimeFormatter fileDateFormatter;
+
+    private String rollingFileName;
+
+    private long nextRollingTime;
 
     private volatile BufferedWriter bufferedWriter;
 
     private volatile boolean closed;
 
-    private volatile long nextRollingTime;
+    private volatile boolean dirty;
 
-    public AutoRollingFileWriter(String fileName, int reserveFileCount) {
-        final Date now = new Date();
+    AutoRollingFileWriter(String fileName, int reserveFileCount, RollingTimeUnit rollingUnit) {
+        this(fileName, reserveFileCount, rollingUnit, Clock.systemDefaultZone());
+    }
 
+    AutoRollingFileWriter(String fileName, int reserveFileCount, RollingTimeUnit rollingUnit, Clock clock) {
         this.fileName = fileName;
+        this.activeFile = new File(fileName);
         this.reserveFileCount = Math.max(reserveFileCount, 0);
-        this.closed = false;
-        this.nextRollingTime = getNextRollingTime(now);
-        this.rollingFileName = formatDateFileName(fileName, now);
+        this.clock = clock;
+        this.zoneId = clock.getZone();
+        this.rollingUnit = rollingUnit;
+        this.fileDateFormatter = rollingUnit.formatter(this.zoneId);
 
+        final Instant now = clock.instant();
+        this.nextRollingTime = computeNextRollingTime(now);
+        this.rollingFileName = formattedDateFileName(now);
+        initWriter(now);
+    }
+
+    private long computeNextRollingTime(Instant now) {
+        return rollingUnit.computeEpoch(now, 1, zoneId).toEpochMilli();
+    }
+
+    String formattedDateFileName(Instant instant) {
+        return fileName + fileDateFormatter.format(instant);
+    }
+
+    private void initWriter(Instant now) {
         try {
-            final File targetFile = new File(fileName);
-            if (!targetFile.exists()) {
-                createWriter(targetFile, false);
+            if (!activeFile.exists()) {
+                openWriterLocked(false);
                 return;
             }
 
-            final Date lastModifiedDate = new Date(targetFile.lastModified());
-            if (isSameEpoch(now, lastModifiedDate)) {
-                createWriter(targetFile, true);
+            final Instant lastModified = Instant.ofEpochMilli(activeFile.lastModified());
+            if (rollingUnit.isSameEpoch(now, lastModified, zoneId)) {
+                openWriterLocked(true);
                 return;
             }
-
-            this.rollingFileName = formatDateFileName(fileName, lastModifiedDate);
-            rollingFile(now);
+            archiveAndReopenLocked(formattedDateFileName(lastModified), rollingFileName, now);
         } finally {
-            clean(now, MAX_INACTIVITY_EPOCHS); //尽可能的删除过期的日志文件
+            cleanExpiredFiles(now, MAX_INACTIVITY_EPOCHS);
         }
     }
 
-    private void clean(Date now, int epochs) {
+    private void openWriterLocked(boolean append) {
+        try {
+            final File parent = activeFile.getParentFile();
+            if (parent != null && !parent.exists()) {
+                final String mkDirsStatus = parent.mkdirs() ? "success" : "fail";
+                LOGGER.info("openWriterLocked({}): make {} {}", append, parent.getPath(), mkDirsStatus);
+            }
+
+            final FileOutputStream fileOS = new FileOutputStream(activeFile, append);
+            bufferedWriter = new BufferedWriter(new OutputStreamWriter(fileOS, UTF_8), BUFFER_SIZE);
+        } catch (IOException e) {
+            bufferedWriter = null;
+            StatusLogger.error(LOGGER_NAME, "openWriterLocked(" + append + ")", e);
+        }
+    }
+
+    private void archiveAndReopenLocked(String archiveFileName, String nextRollingFileName, Instant now) {
+        try {
+            closeWriterLocked();
+
+            final File archiveFile = new File(archiveFileName);
+            if (archiveFile.exists()) {
+                final boolean deleted = archiveFile.delete();
+                LOGGER.info("archiveAndReopenLocked({}): archiveFile={}, delete={}", now, archiveFileName, deleted);
+            }
+
+            final boolean renamed = activeFile.renameTo(archiveFile);
+            LOGGER.info("archiveAndReopenLocked({}, {}, {}): rename {}",
+                    archiveFileName, nextRollingFileName, now, renamed ? "success" : "fail");
+
+            openWriterLocked(false);
+            rollingFileName = nextRollingFileName;
+        } catch (Exception e) {
+            StatusLogger.error(LOGGER_NAME, "archiveAndReopenLocked(" + archiveFileName + ", " + nextRollingFileName
+                    + ", " + now + "): has error!", e);
+        }
+    }
+
+    private void closeWriterLocked() {
+        if (bufferedWriter != null) {
+            try {
+                bufferedWriter.close();
+            } catch (IOException e) {
+                StatusLogger.error(LOGGER_NAME, "closeWriterLocked()", e);
+            }
+        }
+        bufferedWriter = null;
+        dirty = false;
+    }
+
+    private void cleanExpiredFiles(Instant now, int epochs) {
         for (int i = 0; i < epochs; ++i) {
             final int epochOffset = (-reserveFileCount - 1) - i;
-            final Date date = computeEpochCal(now, epochOffset).getTime();
-            final File file2Del = new File(formatDateFileName(fileName, date));
+            final Instant targetInstant = rollingUnit.computeEpoch(now, epochOffset, zoneId);
+            final File file2Del = new File(formattedDateFileName(targetInstant));
             if (file2Del.exists() && file2Del.isFile()) {
-                boolean delete = file2Del.delete();
-                Logger.info("AutoRollingFileWriter.clean(" + now + ", " + epochs + "): delete "
-                        + file2Del.getName() + " " + (delete ? "success" : "fail"));
+                final String deleteStatus = file2Del.delete() ? "success" : "fail";
+                LOGGER.info("cleanExpiredFiles({}, {}): delete {} {}",
+                        now, epochs, file2Del.getName(), deleteStatus);
             }
         }
     }
 
-    private long getNextRollingTime(Date now) {
-        final Calendar calendar = computeEpochCal(now, 1);
-        return calendar.getTime().getTime();
-    }
+    public synchronized boolean writeLine(String msg) {
+        if (msg == null || !isOpen() || !ensureRollingLocked()) {
+            return false;
+        }
 
-    abstract Calendar computeEpochCal(Date now, int epochOffset);
-
-    abstract String formatDateFileName(String fileName, Date date);
-
-    abstract boolean isSameEpoch(Date date1, Date date2);
-
-    private void createWriter(File file, boolean append) {
         try {
-            final File parent = file.getParentFile();
-            if (parent != null && !parent.exists()) {
-                final boolean mkdirs = parent.mkdirs();
-                Logger.info("AutoRollingFileWriter.createWriter(" + file.getName() + ", "
-                        + append + "): mkdirs=" + mkdirs);
-            }
-
-            bufferedWriter = new BufferedWriter(new FileWriter(file, append), 64 * 1024);
-        } catch (IOException e) {
-            Logger.error("AutoRollingFileWriter.createWriter(" + file.getName() + ", " + append + ")", e);
+            bufferedWriter.write(msg);
+            bufferedWriter.write(LINE_SEPARATOR_CHARS);
+            dirty = true;
+            return true;
+        } catch (Exception e) {
+            StatusLogger.error(LOGGER_NAME, "writeLine(msg)", e);
+            return false;
         }
     }
 
-    private void rollingFile(Date now) {
+    private boolean ensureRollingLocked() {
+        final long time = clock.millis();
+        if (time >= nextRollingTime) {
+            final Instant now = Instant.ofEpochMilli(time);
+            nextRollingTime = computeNextRollingTime(now);
+            rollFileLocked(now);
+        }
+        return bufferedWriter != null;
+    }
+
+    private void rollFileLocked(Instant now) {
         try {
-            final String datedFilename = formatDateFileName(fileName, now);
-            if (rollingFileName.equals(datedFilename)) {
-                Logger.info("AutoRollingFileWriter.rollingFile(" + now + "): rollingFile=" + rollingFileName
-                        + ", datedFilename=" + datedFilename + " return!!!");
+            final String datedFilename = formattedDateFileName(now);
+            if (rollingFileName.equals(datedFilename)) { //应对 夏令时回拨 导致时间重叠的情况
+                LOGGER.info("rollFileLocked({}): rollingFileName={} equals to datedFilename, return!",
+                        now, rollingFileName);
                 return;
             }
 
-            closeFile(false);
-
-            final File targetFile = new File(rollingFileName);
-            if (targetFile.exists()) {
-                boolean delete = targetFile.delete();
-                Logger.info("AutoRollingFileWriter.rollingFile(" + now + "): rollingFile=" + rollingFileName
-                        + ", delete=" + delete);
-            }
-
-            final File file = new File(fileName);
-            final boolean rename = file.renameTo(targetFile);
-            Logger.info("AutoRollingFileWriter.rollingFile(" + now + "): rename " + fileName + " to "
-                    + targetFile.getName() + " " + (rename ? "success" : "fail"));
-
-            createWriter(new File(fileName), false);
-            rollingFileName = datedFilename;
-
-            clean(now, 1); //删除最近一个过期的日志文件
+            archiveAndReopenLocked(rollingFileName, datedFilename, now);
+            cleanExpiredFiles(now, 1);
         } catch (Exception e) {
-            Logger.error("AutoRollingFileWriter.rollingFile(" + now + "): rollingFile=" + rollingFileName, e);
+            StatusLogger.error(LOGGER_NAME, "rollFileLocked(" + now + "): rollingFile=" + rollingFileName, e);
         }
     }
 
-    public void write(String msg) {
-        write0(msg);
-    }
-
-    private void write0(String msg) {
-        final long time = System.currentTimeMillis();
-        if (time < nextRollingTime) {
-            doWrite(msg);
-            return;
+    public synchronized boolean write(CharsBuilder cb) {
+        if (cb == null || cb.isEmpty() || !isOpen() || !ensureRollingLocked()) {
+            return false;
         }
 
-        synchronized (this) {
-            if (time > nextRollingTime) {
-                final Date now = new Date();
-                nextRollingTime = getNextRollingTime(now);
-                rollingFile(now);
-            }
-        }
-
-        doWrite(msg);
-    }
-
-    private void doWrite(String msg) {
         try {
-            if (bufferedWriter != null && !closed) {
-                bufferedWriter.write(msg);
-            }
+            bufferedWriter.write(cb.charArray(), 0, cb.length());
+            dirty = true;
+            return true;
         } catch (Exception e) {
-            Logger.error("AutoRollingFileWriter.doWrite(msg)", e);
+            StatusLogger.error(LOGGER_NAME, "write(cb)", e);
+            return false;
         }
     }
 
-    public void writeAndFlush(String msg) {
-        write0(msg);
-        flush();
+    public void flushIfDirty() {
+        if (dirty) {
+            flush();
+        }
     }
 
-    public void flush() {
+    public synchronized void flush() {
         try {
-            if (bufferedWriter != null && !closed) {
+            if (isOpen()) {
                 bufferedWriter.flush();
+                dirty = false;
             }
         } catch (Exception e) {
-            Logger.error("AutoRollingFileWriter.flush()", e);
+            StatusLogger.error(LOGGER_NAME, "flush()", e);
         }
     }
 
-    public void closeFile(boolean setCloseFlag) {
-        try {
-            closed = setCloseFlag;
-            if (bufferedWriter != null) {
-//                bufferedWriter.flush();
-                bufferedWriter.close();
-            }
-        } catch (IOException e) {
-            Logger.error("AutoRollingFileWriter.closeFile()", e);
-        }
-    }
-
-    public void preCloseFile() {
+    public synchronized void close() {
         closed = true;
+        closeWriterLocked();
+    }
+
+    public synchronized void closeFile(boolean markClosed) {
+        if (markClosed) {
+            closed = true;
+        }
+        closeWriterLocked();
+    }
+
+    public boolean isOpen() {
+        return bufferedWriter != null && !closed;
+    }
+
+    public boolean isDirty() {
+        return dirty;
     }
 
     @Override
     public String toString() {
         return "AutoRollingFileWriter{" +
                 "fileName='" + fileName + '\'' +
+                ", reserveFileCount=" + reserveFileCount +
+                ", rollingUnit=" + rollingUnit +
+                ", fileDateFormatter=" + fileDateFormatter +
+                ", clock=" + clock +
+                ", zoneId=" + zoneId +
                 ", rollingFileName='" + rollingFileName + '\'' +
                 ", bufferedWriter=" + bufferedWriter +
                 ", closed=" + closed +
                 ", nextRollingTime=" + nextRollingTime +
+                ", dirty=" + dirty +
                 '}';
     }
 }

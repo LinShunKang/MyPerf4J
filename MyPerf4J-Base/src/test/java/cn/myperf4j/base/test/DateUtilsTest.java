@@ -1,11 +1,14 @@
 package cn.myperf4j.base.test;
 
 import cn.myperf4j.base.util.DateUtils;
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 
-import java.util.Calendar;
-import java.util.Date;
+import java.time.Instant;
+
+import static java.time.temporal.ChronoUnit.DAYS;
+import static java.time.temporal.ChronoUnit.HOURS;
+import static java.time.temporal.ChronoUnit.MINUTES;
 
 /**
  * Created by LinShunkang on 2018/10/28
@@ -14,18 +17,18 @@ public class DateUtilsTest {
 
     @Test
     public void test() {
-        Assert.assertTrue(DateUtils.isSameMinute(new Date(), new Date()));
-        Assert.assertTrue(DateUtils.isSameHour(new Date(), new Date()));
-        Assert.assertTrue(DateUtils.isSameDay(new Date(), new Date()));
+        final Instant now = Instant.now();
+        Assertions.assertTrue(DateUtils.isSameMinute(now, now));
+        Assertions.assertTrue(DateUtils.isSameHour(now, now));
+        Assertions.assertTrue(DateUtils.isSameDay(now, now));
 
-        Calendar calendar1 = Calendar.getInstance();
-        calendar1.add(Calendar.MINUTE, 1);
-        Assert.assertFalse(DateUtils.isSameMinute(new Date(), calendar1.getTime()));
+        final Instant plusMinute = now.plus(1, MINUTES);
+        Assertions.assertFalse(DateUtils.isSameMinute(now, plusMinute));
 
-        calendar1.add(Calendar.HOUR_OF_DAY, 1);
-        Assert.assertFalse(DateUtils.isSameHour(new Date(), calendar1.getTime()));
+        final Instant plusHour = plusMinute.plus(1, HOURS);
+        Assertions.assertFalse(DateUtils.isSameHour(now, plusHour));
 
-        calendar1.add(Calendar.DATE, 1);
-        Assert.assertFalse(DateUtils.isSameDay(new Date(), calendar1.getTime()));
+        final Instant plusDay = plusHour.plus(1, DAYS);
+        Assertions.assertFalse(DateUtils.isSameDay(now, plusDay));
     }
 }

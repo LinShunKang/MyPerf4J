@@ -1,23 +1,16 @@
 package cn.myperf4j.base.config;
 
-import cn.myperf4j.base.util.collections.MapUtils;
-
-import java.util.Map;
-
+import static cn.myperf4j.base.config.MyProperties.getBoolean;
 import static cn.myperf4j.base.config.MyProperties.getInt;
-import static cn.myperf4j.base.config.MyProperties.getStr;
+import static cn.myperf4j.base.constant.PropertyKeys.Recorder.ADAPTIVE_ENABLE;
 import static cn.myperf4j.base.constant.PropertyKeys.Recorder.BACKUP_COUNT;
-import static cn.myperf4j.base.constant.PropertyKeys.Recorder.MODE;
 import static cn.myperf4j.base.constant.PropertyKeys.Recorder.SIZE_TIMING_ARR;
 import static cn.myperf4j.base.constant.PropertyKeys.Recorder.SIZE_TIMING_MAP;
-import static cn.myperf4j.base.constant.PropertyValues.Recorder.MODE_ACCURATE;
 
 /**
  * Created by LinShunkang on 2020/05/24
  */
 public class RecorderConfig {
-
-    private String mode;
 
     private int backupCount;
 
@@ -25,21 +18,7 @@ public class RecorderConfig {
 
     private int timingMapSize;
 
-    private ProfilingParams commonProfilingParams;
-
-    private final Map<String, ProfilingParams> profilingParamsMap = MapUtils.createHashMap(1024);
-
-    public String mode() {
-        return mode;
-    }
-
-    public void mode(String mode) {
-        this.mode = mode;
-    }
-
-    public boolean accurateMode() {
-        return MODE_ACCURATE.equalsIgnoreCase(mode);
-    }
+    private boolean adaptiveEnable = true;
 
     public int backupCount() {
         return backupCount;
@@ -65,40 +44,30 @@ public class RecorderConfig {
         this.timingMapSize = timingMapSize;
     }
 
-    public void commonProfilingParams(ProfilingParams commonProfilingParams) {
-        this.commonProfilingParams = commonProfilingParams;
+    public boolean adaptiveEnable() {
+        return adaptiveEnable;
     }
 
-    public void addProfilingParam(String methodName, int timeThreshold, int outThresholdCount) {
-        profilingParamsMap.put(methodName, ProfilingParams.of(timeThreshold, outThresholdCount));
-    }
-
-    public ProfilingParams getProfilingParam(String methodName) {
-        ProfilingParams params = profilingParamsMap.get(methodName);
-        if (params != null) {
-            return params;
-        }
-        return commonProfilingParams;
+    public void adaptiveEnable(boolean adaptiveEnable) {
+        this.adaptiveEnable = adaptiveEnable;
     }
 
     @Override
     public String toString() {
         return "RecorderConfig{" +
-                "mode='" + mode + '\'' +
-                ", backupCount=" + backupCount +
+                "backupCount=" + backupCount +
                 ", timingArrSize=" + timingArrSize +
                 ", timingMapSize=" + timingMapSize +
-                ", commonProfilingParams=" + commonProfilingParams +
+                ", adaptiveEnable=" + adaptiveEnable +
                 '}';
     }
 
     public static RecorderConfig loadRecorderConfig() {
         final RecorderConfig config = new RecorderConfig();
-        config.mode(getStr(MODE, MODE_ACCURATE));
         config.backupCount(getInt(BACKUP_COUNT, 1));
         config.timingArrSize(getInt(SIZE_TIMING_ARR, 1024));
-        config.timingMapSize(getInt(SIZE_TIMING_MAP, 32));
-        config.commonProfilingParams(ProfilingParams.of(config.timingArrSize(), config.timingMapSize()));
+        config.timingMapSize(getInt(SIZE_TIMING_MAP, 128));
+        config.adaptiveEnable(getBoolean(ADAPTIVE_ENABLE, true));
         return config;
     }
 }

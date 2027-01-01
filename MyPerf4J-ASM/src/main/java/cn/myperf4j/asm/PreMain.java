@@ -1,6 +1,7 @@
 package cn.myperf4j.asm;
 
 import cn.myperf4j.asm.aop.ProfilingTransformer;
+import cn.myperf4j.core.Bootstrap;
 
 import java.lang.instrument.Instrumentation;
 
@@ -14,7 +15,7 @@ public final class PreMain {
     }
 
     public static void premain(String options, Instrumentation ins) {
-        if (ASMBootstrap.getInstance().initial()) {
+        if (Bootstrap.initial()) {
             ins.addTransformer(new ProfilingTransformer());
         }
     }

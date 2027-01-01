@@ -2,8 +2,9 @@ package cn.myperf4j.base.util;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
+
+import static java.util.Collections.emptyList;
 
 /**
  * Created by LinShunkang on 2019/05/12
@@ -71,6 +72,14 @@ public final class StrUtils {
         return !isBlank(str);
     }
 
+    public static String defaultIfEmpty(String str, String defaultValue) {
+        return isEmpty(str) ? defaultValue : str;
+    }
+
+    public static String defaultIfBlank(String str, String defaultValue) {
+        return isBlank(str) ? defaultValue : str;
+    }
+
     public static boolean isContains(String str, char ch) {
         return isNotEmpty(str) && str.indexOf(ch) >= 0;
     }
@@ -85,7 +94,7 @@ public final class StrUtils {
 
     public static List<String> splitAsList(final String str, final char separatorChar) {
         if (str == null || str.isEmpty()) {
-            return Collections.emptyList();
+            return emptyList();
         }
 
         final List<String> result = new ArrayList<>();

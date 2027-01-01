@@ -3,9 +3,9 @@ package cn.myperf4j.base.http.server;
 import cn.myperf4j.base.http.HttpMethod;
 import cn.myperf4j.base.http.HttpRequest;
 import cn.myperf4j.base.http.HttpResponse;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 import cn.myperf4j.base.util.concurrent.ExecutorManager;
-import cn.myperf4j.base.util.Logger;
-import cn.myperf4j.base.util.StrUtils;
 import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
@@ -15,21 +15,22 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.URI;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.Executor;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.ThreadPoolExecutor.DiscardPolicy;
 
+import static cn.myperf4j.base.http.HttpMethod.HEAD;
 import static cn.myperf4j.base.http.HttpMethod.UNKNOWN;
 import static cn.myperf4j.base.http.HttpRespStatus.METHOD_NOT_ALLOWED;
-import static cn.myperf4j.base.util.io.InputStreamUtils.toBytes;
+import static cn.myperf4j.base.io.Bytes.unsafeWrap;
+import static cn.myperf4j.base.util.StrUtils.isNotBlank;
 import static cn.myperf4j.base.util.concurrent.ThreadUtils.newThreadFactory;
+import static cn.myperf4j.base.util.io.InputStreamUtils.toBytes;
 import static java.nio.charset.StandardCharsets.UTF_8;
+import static java.util.Collections.emptyMap;
 import static java.util.concurrent.TimeUnit.MINUTES;
 
 /**
@@ -37,7 +38,7 @@ import static java.util.concurrent.TimeUnit.MINUTES;
  */
 public class SimpleHttpServer {
 
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private static final Logger LOGGER = LoggerFactory.getLogger(SimpleHttpServer.class);
 
     private final HttpServer server;
 
@@ -56,7 +57,7 @@ public class SimpleHttpServer {
                 builder.maxWorkers,
                 1,
                 MINUTES,
-                new ArrayBlockingQueue<Runnable>(builder.acceptCnt),
+                new ArrayBlockingQueue<>(builder.acceptCnt),
                 newThreadFactory("MyPerf4J-HttpServer-"),
                 new DiscardPolicy());
         ExecutorManager.addExecutorService(executor);
@@ -64,20 +65,8 @@ public class SimpleHttpServer {
     }
 
     public void startAsync() {
-        executor.execute(new Runnable() {
-            @Override
-            public void run() {
-                start();
-            }
-        });
-    }
-
-    /**
-     * 启动 HTTP 服务器，启动后会阻塞当前线程
-     */
-    public void start() {
         final InetSocketAddress address = server.getAddress();
-        Logger.info("SimpleHttpServer listen on " + address.getHostName() + ":" + address.getPort());
+        LOGGER.info("SimpleHttpServer listen on {}:{}", address.getHostName(), address.getPort());
         server.start();
     }
 
@@ -87,12 +76,7 @@ public class SimpleHttpServer {
 
     private static class DispatchHandler implements HttpHandler {
 
-        private static final ThreadLocal<StringBuilder> URL_SB = new ThreadLocal<StringBuilder>() {
-            @Override
-            protected StringBuilder initialValue() {
-                return new StringBuilder(128);
-            }
-        };
+        private static final ThreadLocal<StringBuilder> URL_SB = ThreadLocal.withInitial(() -> new StringBuilder(128));
 
         private final Dispatcher dispatcher;
 
@@ -104,10 +88,8 @@ public class SimpleHttpServer {
         public void handle(HttpExchange exchange) throws IOException {
             final HttpMethod httpMethod = HttpMethod.parse(exchange.getRequestMethod());
             if (httpMethod == UNKNOWN) {
-                exchange.sendResponseHeaders(METHOD_NOT_ALLOWED.code(), 0);
-                OutputStream os = exchange.getResponseBody();
-                os.write("".getBytes(UTF_8));
-                os.close();
+                exchange.sendResponseHeaders(METHOD_NOT_ALLOWED.code(), -1);
+                exchange.close();
                 return;
             }
 
@@ -118,11 +100,15 @@ public class SimpleHttpServer {
                 final Headers respHeaders = exchange.getResponseHeaders();
                 respHeaders.putAll(response.getHeaders().headers());
 
-                exchange.sendResponseHeaders(response.getStatus().code(), 0);
-                responseBody.write(response.getBody());
-                responseBody.flush();
+                final byte[] body = response.getBody();
+                final boolean noBody = httpMethod == HEAD || body.length == 0;
+                exchange.sendResponseHeaders(response.getStatus().code(), noBody ? -1L : body.length);
+                if (!noBody) {
+                    responseBody.write(body);
+                    responseBody.flush();
+                }
             } catch (Exception e) {
-                Logger.error("DispatchHandler.handle()", e);
+                LOGGER.error("handle(): has error!", e);
             } finally {
                 exchange.close();
             }
@@ -135,19 +121,23 @@ public class SimpleHttpServer {
                     .url(buildUrl(exchange))
                     .headers(exchange.getRequestHeaders())
                     .params(parseParams(uri.getRawQuery()))
-                    .method(httpMethod, toBytes(exchange.getRequestBody()));
+                    .method(httpMethod, unsafeWrap(toBytes(exchange.getRequestBody())));
             return reqBuilder.build();
         }
 
         private String buildUrl(HttpExchange exchange) {
             final StringBuilder sb = URL_SB.get();
             try {
-                final InetSocketAddress localAddr = exchange.getLocalAddress();
+                final InetSocketAddress addr = exchange.getLocalAddress();
                 final URI uri = exchange.getRequestURI();
                 sb.append("http://")
-                        .append(localAddr.getHostString()).append(':').append(localAddr.getPort())
-                        .append(uri.getPath()).append('?')
-                        .append(uri.getRawQuery());
+                        .append(addr.getHostString()).append(':').append(addr.getPort())
+                        .append(uri.getPath());
+
+                final String rawQuery = uri.getRawQuery();
+                if (isNotBlank(rawQuery)) {
+                    sb.append('?').append(rawQuery);
+                }
                 return sb.toString();
             } finally {
                 sb.setLength(0);
@@ -155,10 +145,7 @@ public class SimpleHttpServer {
         }
 
         private Map<String, List<String>> parseParams(String rawQuery) {
-            if (StrUtils.isBlank(rawQuery)) {
-                return Collections.emptyMap();
-            }
-            return new QueryStringDecoder(rawQuery, UTF_8, false).parameters();
+            return isNotBlank(rawQuery) ? new QueryStringDecoder(rawQuery, UTF_8, false).parameters() : emptyMap();
         }
     }
 

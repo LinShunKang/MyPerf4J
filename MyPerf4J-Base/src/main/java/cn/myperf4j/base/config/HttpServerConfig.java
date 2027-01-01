@@ -1,6 +1,7 @@
 package cn.myperf4j.base.config;
 
-import cn.myperf4j.base.util.Logger;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 import cn.myperf4j.base.util.StrUtils;
 
 import java.util.List;
@@ -18,6 +19,8 @@ import static cn.myperf4j.base.util.StrUtils.isBlank;
  * Created by LinShunkang on 2020/09/13
  */
 public class HttpServerConfig {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(HttpServerConfig.class);
 
     private int preferencePort;
 
@@ -95,7 +98,7 @@ public class HttpServerConfig {
         String portStr = getStr(PORT);
         if (isBlank(portStr)) {
             portStr = "2048,2000,2040";
-            Logger.info(PORT.key() + " is not configured, so use '" + portStr + "' as default.");
+            LOGGER.info("{} is not configured, so use '{}' as default.", PORT.key(), portStr);
         }
 
         final HttpServerConfig config = new HttpServerConfig();

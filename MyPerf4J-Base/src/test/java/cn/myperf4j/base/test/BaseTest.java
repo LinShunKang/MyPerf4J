@@ -1,26 +1,30 @@
 package cn.myperf4j.base.test;
 
 import cn.myperf4j.base.config.MyProperties;
-import cn.myperf4j.base.constant.PropertyKeys;
-import cn.myperf4j.base.constant.PropertyValues;
 import cn.myperf4j.base.constant.PropertyValues.Metrics;
-import cn.myperf4j.base.util.io.IOUtils;
-import cn.myperf4j.base.util.Logger;
 import cn.myperf4j.base.file.AutoRollingFileWriter;
 import cn.myperf4j.base.file.MinutelyRollingFileWriter;
-import org.junit.After;
-import org.junit.BeforeClass;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Paths;
 import java.util.Properties;
+
+import static cn.myperf4j.base.constant.PropertyKeys.Basic.PROPS_FILE_NAME;
+import static cn.myperf4j.base.constant.PropertyValues.Basic.DEFAULT_PROPS_FILE;
+import static java.nio.file.Files.newInputStream;
 
 /**
  * Created by LinShunkang on 2018/10/28
  */
 public abstract class BaseTest {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(BaseTest.class);
 
     public static final String TEMP_FILE = "/tmp/MyPerf4J.properties";
 
@@ -32,14 +36,14 @@ public abstract class BaseTest {
 
     public static final int MILLI_TIMES_LICE = 1000;
 
-    @BeforeClass
+    @BeforeAll
     public static void init() {
-        System.setProperty(PropertyKeys.PRO_FILE_NAME, TEMP_FILE);
+        System.setProperty(PROPS_FILE_NAME, TEMP_FILE);
         AutoRollingFileWriter writer = new MinutelyRollingFileWriter(TEMP_FILE, 1);
-        writer.write("AppName=" + APP_NAME + "\n");
-        writer.write("metrics.exporter=" + METRICS_EXPORTER + "\n");
-        writer.write("IncludePackages=" + INCLUDE_PACKAGES + "\n");
-        writer.write("MilliTimeSlice=" + MILLI_TIMES_LICE + "\n");
+        writer.writeLine("AppName=" + APP_NAME);
+        writer.writeLine("metrics.exporter=" + METRICS_EXPORTER);
+        writer.writeLine("IncludePackages=" + INCLUDE_PACKAGES);
+        writer.writeLine("MilliTimeSlice=" + MILLI_TIMES_LICE);
         writer.closeFile(true);
 
         new File(TEMP_FILE).deleteOnExit();
@@ -48,23 +52,17 @@ public abstract class BaseTest {
     }
 
     private static void initProperties() {
-        InputStream in = null;
-        try {
-            in = new FileInputStream(System.getProperty(PropertyKeys.PRO_FILE_NAME, PropertyValues.DEFAULT_PRO_FILE));
-
+        try (InputStream in = newInputStream(Paths.get(System.getProperty(PROPS_FILE_NAME, DEFAULT_PROPS_FILE)))) {
             Properties properties = new Properties();
             properties.load(in);
             MyProperties.initial(properties);
         } catch (IOException e) {
-            Logger.error("BaseTest.initProperties()", e);
-        } finally {
-            IOUtils.closeQuietly(in);
+            LOGGER.error("initProperties()", e);
         }
     }
 
-    @After
+    @AfterEach
     public void clean() {
         new File(TEMP_FILE).delete();
     }
-
 }

@@ -1,5 +1,8 @@
 package cn.myperf4j.base.util;
 
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
+
 import java.lang.reflect.Method;
 
 /**
@@ -7,12 +10,9 @@ import java.lang.reflect.Method;
  */
 public final class TypeDescUtils {
 
-    private static final ThreadLocal<StringBuilder> SB_TL = new ThreadLocal<StringBuilder>() {
-        @Override
-        protected StringBuilder initialValue() {
-            return new StringBuilder(128);
-        }
-    };
+    private static final Logger LOGGER = LoggerFactory.getLogger(TypeDescUtils.class);
+
+    private static final ThreadLocal<StringBuilder> SB_TL = ThreadLocal.withInitial(() -> new StringBuilder(128));
 
     //类型􏰀述符
     private static final char[] TYPE_DESCRIPTOR = {'Z', 'C', 'B', 'S', 'I', 'F', 'J', 'D', '[', 'L'};
@@ -33,10 +33,6 @@ public final class TypeDescUtils {
         }
     }
 
-    private TypeDescUtils() {
-        //empty
-    }
-
     /**
      * (IF)V -> int, float
      * (Ljava/lang/Object;)I -> Object
@@ -46,12 +42,11 @@ public final class TypeDescUtils {
      * @param descriptor: 方法描述符
      * @return : 源文件中的方法声明的参数部分
      */
-
     public static String getMethodParamsDesc(String descriptor) {
         descriptor = descriptor.trim();
 
         int roundTimes = 0;
-        final StringBuilder sb = new StringBuilder("(");
+        final StringBuilder sb = new StringBuilder(32).append('(');
         for (int i = 0; i < descriptor.length() && roundTimes++ <= descriptor.length(); ) {
             final char ch = descriptor.charAt(i);
             if (ch == '(') {
@@ -67,7 +62,7 @@ public final class TypeDescUtils {
                     return descriptor;
                 }
             } else {
-                Logger.error("TypeDescUtils.processDescriptor(" + descriptor + ") Should never arrive here!!! 0");
+                LOGGER.error("getMethodParamsDesc({}) Should never arrive here! [0]", descriptor);
                 return descriptor;
             }
         }
@@ -108,15 +103,13 @@ public final class TypeDescUtils {
                 return idx + 1;
             } else if (ch == ')') {
                 //理论上永远走不到这里
-                Logger.error("TypeDescUtils.processDescriptor(" + descriptor + ", " + idx + ", " + sb
-                        + ") Should never arrive here!!! 1");
+                LOGGER.error("processDescriptor({}, {}, {}) Should never arrive here! [1]", descriptor, idx, sb);
                 return -1;
             }
         }
 
         //理论上永远走不到这里
-        Logger.error("TypeDescUtils.processDescriptor(" + descriptor + ", " + idx + ", " + sb
-                + ") Should never arrive here!!! 2");
+        LOGGER.error("processDescriptor({}, {}, {}) Should never arrive here! [2]", descriptor, idx, sb);
         return -1;
     }
 
@@ -164,5 +157,8 @@ public final class TypeDescUtils {
     public static String getSimpleClassName(String innerClassName) {
         final int idx = innerClassName.lastIndexOf('/');
         return innerClassName.substring(idx + 1);
+    }
+
+    private TypeDescUtils() {
     }
 }

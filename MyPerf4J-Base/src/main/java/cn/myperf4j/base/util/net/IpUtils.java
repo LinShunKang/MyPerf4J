@@ -1,6 +1,7 @@
 package cn.myperf4j.base.util.net;
 
-import cn.myperf4j.base.util.Logger;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 
 import java.net.Inet4Address;
 import java.net.InetAddress;
@@ -13,6 +14,8 @@ import java.util.Enumeration;
  */
 public final class IpUtils {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(IpUtils.class);
+
     private static String localIp = "127.0.0.1";
 
     private static String localHostName = "localhost";
@@ -22,9 +25,9 @@ public final class IpUtils {
             final InetAddress innerInetAddr = getInnerInetAddr();
             localIp = innerInetAddr.getHostAddress();
             localHostName = innerInetAddr.getHostName();
-            Logger.info("IpUtils:1 localIp=" + localIp + ", localHostName=" + localHostName);
+            LOGGER.info("[1] localIp={}, localHostName={}", localIp, localHostName);
         } catch (Throwable t) {
-            Logger.error("IpUtils.static1 initializer()", t);
+            LOGGER.error("static1 initializer()", t);
         }
 
         try {
@@ -32,13 +35,13 @@ public final class IpUtils {
             if (!isInnerIpv4(localIp)) {
                 localIp = localInetAddress.getHostAddress();
                 localHostName = localInetAddress.getHostName();
-                Logger.info("IpUtils:2 localIp=" + localIp + ", localHostName=" + localHostName);
+                LOGGER.info("[2] localIp={}, localHostName={}", localIp, localHostName);
             } else if (localIp.equals(localHostName)) {
                 localHostName = localInetAddress.getHostName();
-                Logger.info("IpUtils:3 localIp=" + localIp + ", localHostName=" + localHostName);
+                LOGGER.info("[3] localIp={}, localHostName={}", localIp, localHostName);
             }
         } catch (Throwable t) {
-            Logger.error("IpUtils.static2 initializer()", t);
+            LOGGER.error("static2 initializer()", t);
         }
     }
 
@@ -56,7 +59,7 @@ public final class IpUtils {
                 }
             }
         } catch (Exception e) {
-            Logger.error("IpUtils.getInnerInetAddr(): catch Exception!", e);
+            LOGGER.error("getInnerInetAddr(): catch Exception!", e);
         }
         return InetAddress.getLocalHost();
     }
@@ -65,7 +68,7 @@ public final class IpUtils {
         try {
             return isInnerIpv4(InetAddress.getByName(ipAddr));
         } catch (UnknownHostException e) {
-            Logger.error("IpUtils.isInnerIpv4(" + ipAddr + ")", e);
+            LOGGER.error("isInnerIpv4({})", ipAddr, e);
         }
         return false;
     }

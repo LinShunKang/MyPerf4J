@@ -14,6 +14,8 @@ public class Recorders {
 
     private volatile boolean writing;
 
+    private volatile boolean needsReset;
+
     private volatile long startTime;
 
     private volatile long stopTime;
@@ -29,7 +31,15 @@ public class Recorders {
 
     public void setRecorder(int index, Recorder recorder) {
         recorderArr.set(index, recorder);
-        recorderCount.incrementAndGet();
+        recorderCount.accumulateAndGet(index + 1, Math::max);
+    }
+
+    public void replaceRecorder(int index, Recorder recorder) {
+        recorderArr.set(index, recorder);
+    }
+
+    public int getRecorderCount() {
+        return recorderCount.get();
     }
 
     public int size() {
@@ -42,6 +52,14 @@ public class Recorders {
 
     public void setWriting(boolean writing) {
         this.writing = writing;
+    }
+
+    public boolean isNeedsReset() {
+        return needsReset;
+    }
+
+    public void setNeedsReset(boolean needsReset) {
+        this.needsReset = needsReset;
     }
 
     public long getStartTime() {
@@ -68,6 +86,13 @@ public class Recorders {
             if (recorder != null) {
                 recorder.resetRecord();
             }
+        }
+        needsReset = false;
+    }
+
+    public void resetIfNeeded() {
+        if (needsReset) {
+            resetRecorder();
         }
     }
 

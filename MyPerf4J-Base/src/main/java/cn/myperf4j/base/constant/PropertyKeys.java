@@ -7,13 +7,15 @@ import cn.myperf4j.base.config.ConfigKey;
  */
 public interface PropertyKeys {
 
-    String PRO_FILE_NAME = "MyPerf4JPropFile";
-
     interface Basic {
+
+        String PROPS_FILE_NAME = "MyPerf4JPropFile";
 
         ConfigKey APP_NAME = ConfigKey.of("app_name", "AppName");
 
         ConfigKey DEBUG = ConfigKey.of("debug", "Debug.PrintDebugLog");
+
+        ConfigKey LOG_DIR = ConfigKey.of("log.dir", "log.dir");
 
         ConfigKey PROPERTIES_FILE_DIR = ConfigKey.of("properties.dir", "MyPerf4JPropDIR");
     }
@@ -70,17 +72,27 @@ public interface PropertyKeys {
 
         ConfigKey PORT = ConfigKey.of("influxdb.port", "influxdb.port");
 
-        ConfigKey ORG_NAME = ConfigKey.of("influxdb.orgName", "influxdb.orgName");
+        ConfigKey ORG_NAME = ConfigKey.of("influxdb.v2.orgName", "influxdb.orgName");
 
         ConfigKey DATABASE = ConfigKey.of("influxdb.database", "influxdb.database");
 
-        ConfigKey USERNAME = ConfigKey.of("influxdb.username", "influxdb.username");
+        ConfigKey USERNAME_V1 = ConfigKey.of("influxdb.v1.username", "influxdb.username");
 
-        ConfigKey PASSWORD = ConfigKey.of("influxdb.password", "influxdb.password");
+        ConfigKey USERNAME_V2 = ConfigKey.of("influxdb.v2.username", "influxdb.username");
+
+        ConfigKey PASSWORD_V1 = ConfigKey.of("influxdb.v1.password", "influxdb.password");
+
+        ConfigKey PASSWORD_V2 = ConfigKey.of("influxdb.v2.password", "influxdb.password");
+
+        ConfigKey TOKEN = ConfigKey.of("influxdb.v3.token", "influxdb.v3.token");
 
         ConfigKey CONN_TIMEOUT = ConfigKey.of("influxdb.conn_timeout", "influxdb.conn_timeout");
 
         ConfigKey READ_TIMEOUT = ConfigKey.of("influxdb.read_timeout", "influxdb.read_timeout");
+
+        ConfigKey BATCH_SIZE = ConfigKey.of("influxdb.batch_size", "influxdb.batch_size");
+
+        ConfigKey LINGER_MS = ConfigKey.of("influxdb.linger_ms", "influxdb.linger_ms");
     }
 
     interface Filter {
@@ -88,6 +100,10 @@ public interface PropertyKeys {
         ConfigKey PACKAGES_INCLUDE = ConfigKey.of("filter.packages.include", "IncludePackages");
 
         ConfigKey PACKAGES_EXCLUDE = ConfigKey.of("filter.packages.exclude", "ExcludePackages");
+
+        ConfigKey ANNOTATIONS_SCAN_PKG = ConfigKey.of("filter.annotations.scan.base.packages", "NOT_EXIST");
+
+        ConfigKey ANNOTATIONS_INCLUDE = ConfigKey.of("filter.annotations.include", "NOT_EXIST");
 
         ConfigKey METHODS_EXCLUDE = ConfigKey.of("filter.methods.exclude", "ExcludeMethods");
 
@@ -100,10 +116,10 @@ public interface PropertyKeys {
 
         ConfigKey BACKUP_COUNT = ConfigKey.of("recorders.backup_count", "BackupRecordersCount");
 
-        ConfigKey MODE = ConfigKey.of("recorder.mode", "RecorderMode");
-
         ConfigKey SIZE_TIMING_ARR = ConfigKey.of("recorder.size.timing_arr", "ProfilingTimeThreshold");
 
         ConfigKey SIZE_TIMING_MAP = ConfigKey.of("recorder.size.timing_map", "ProfilingOutThresholdCount");
+
+        ConfigKey ADAPTIVE_ENABLE = ConfigKey.of("recorder.adaptive.enable", "RecorderAdaptiveEnable");
     }
 }

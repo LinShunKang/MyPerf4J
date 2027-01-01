@@ -1,7 +1,8 @@
 package cn.myperf4j.core.scheduler;
 
 import cn.myperf4j.base.Scheduler;
-
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 import cn.myperf4j.base.metric.JvmBufferPoolMetrics;
 import cn.myperf4j.base.metric.JvmClassMetrics;
 import cn.myperf4j.base.metric.JvmCompilationMetrics;
@@ -9,6 +10,7 @@ import cn.myperf4j.base.metric.JvmFileDescriptorMetrics;
 import cn.myperf4j.base.metric.JvmGcMetrics;
 import cn.myperf4j.base.metric.JvmGcMetricsV3;
 import cn.myperf4j.base.metric.JvmMemoryMetrics;
+import cn.myperf4j.base.metric.JvmMemoryMetricsV3;
 import cn.myperf4j.base.metric.JvmThreadMetrics;
 import cn.myperf4j.base.metric.collector.JvmBufferPoolCollector;
 import cn.myperf4j.base.metric.collector.JvmClassCollector;
@@ -17,6 +19,7 @@ import cn.myperf4j.base.metric.collector.JvmFileDescCollector;
 import cn.myperf4j.base.metric.collector.JvmGcCollector;
 import cn.myperf4j.base.metric.collector.JvmGcV3Collector;
 import cn.myperf4j.base.metric.collector.JvmMemoryCollector;
+import cn.myperf4j.base.metric.collector.JvmMemoryV3Collector;
 import cn.myperf4j.base.metric.collector.JvmThreadCollector;
 import cn.myperf4j.base.metric.exporter.JvmBufferPoolMetricsExporter;
 import cn.myperf4j.base.metric.exporter.JvmClassMetricsExporter;
@@ -25,15 +28,15 @@ import cn.myperf4j.base.metric.exporter.JvmFileDescMetricsExporter;
 import cn.myperf4j.base.metric.exporter.JvmGcMetricsExporter;
 import cn.myperf4j.base.metric.exporter.JvmGcMetricsV3Exporter;
 import cn.myperf4j.base.metric.exporter.JvmMemoryMetricsExporter;
+import cn.myperf4j.base.metric.exporter.JvmMemoryMetricsV3Exporter;
 import cn.myperf4j.base.metric.exporter.JvmThreadMetricsExporter;
-import cn.myperf4j.base.util.Logger;
-
-import java.util.List;
 
 /**
  * Created by LinShunkang on 2018/8/22
  */
 public class JvmMetricsScheduler implements Scheduler {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(JvmMetricsScheduler.class);
 
     private final JvmClassMetricsExporter classMetricsProcessor;
 
@@ -42,6 +45,8 @@ public class JvmMetricsScheduler implements Scheduler {
     private final JvmGcMetricsV3Exporter gcMetricsV3Processor;
 
     private final JvmMemoryMetricsExporter memoryMetricsProcessor;
+
+    private final JvmMemoryMetricsV3Exporter memoryMetricsV3Processor;
 
     private final JvmBufferPoolMetricsExporter bufferPoolMetricsProcessor;
 
@@ -55,6 +60,7 @@ public class JvmMetricsScheduler implements Scheduler {
                                JvmGcMetricsExporter gcMetricsProcessor,
                                JvmGcMetricsV3Exporter gcMetricsV3Processor,
                                JvmMemoryMetricsExporter memoryMetricsProcessor,
+                               JvmMemoryMetricsV3Exporter memoryMetricsV3Processor,
                                JvmBufferPoolMetricsExporter bufferPoolMetricsProcessor,
                                JvmThreadMetricsExporter threadMetricsProcessor,
                                JvmCompilationMetricsExporter compilationProcessor,
@@ -63,6 +69,7 @@ public class JvmMetricsScheduler implements Scheduler {
         this.gcMetricsProcessor = gcMetricsProcessor;
         this.gcMetricsV3Processor = gcMetricsV3Processor;
         this.memoryMetricsProcessor = memoryMetricsProcessor;
+        this.memoryMetricsV3Processor = memoryMetricsV3Processor;
         this.bufferPoolMetricsProcessor = bufferPoolMetricsProcessor;
         this.threadMetricsProcessor = threadMetricsProcessor;
         this.compilationProcessor = compilationProcessor;
@@ -70,12 +77,13 @@ public class JvmMetricsScheduler implements Scheduler {
     }
 
     @Override
-    public void run(long lastTimeSliceStartTime, long millTimeSlice) {
-        final long stopMillis = lastTimeSliceStartTime + millTimeSlice;
+    public void run(long lastTimeSliceStartTime, long millisTimeSlice) {
+        final long stopMillis = lastTimeSliceStartTime + millisTimeSlice;
         processClassMetrics(lastTimeSliceStartTime, lastTimeSliceStartTime, stopMillis);
         processGCMetrics(lastTimeSliceStartTime, lastTimeSliceStartTime, stopMillis);
         processGCMetricsV3(lastTimeSliceStartTime, lastTimeSliceStartTime, stopMillis);
         processMemoryMetrics(lastTimeSliceStartTime, lastTimeSliceStartTime, stopMillis);
+        processMemoryMetricsV3(lastTimeSliceStartTime, lastTimeSliceStartTime, stopMillis);
         processBufferPoolMetrics(lastTimeSliceStartTime, lastTimeSliceStartTime, stopMillis);
         processThreadMetrics(lastTimeSliceStartTime, lastTimeSliceStartTime, stopMillis);
         processCompilationMetrics(lastTimeSliceStartTime, lastTimeSliceStartTime, stopMillis);
@@ -93,8 +101,7 @@ public class JvmMetricsScheduler implements Scheduler {
             final JvmClassMetrics metrics = JvmClassCollector.collectClassMetrics();
             classMetricsProcessor.process(metrics, processId, startMillis, stopMillis);
         } catch (Throwable t) {
-            Logger.error("JvmMetricsScheduler.processClassMetrics(" + processId + ", " + startMillis + ", "
-                    + stopMillis + ")", t);
+            LOGGER.error("processClassMetrics({}, {}, {}): has error!", processId, startMillis, stopMillis, t);
         } finally {
             classMetricsProcessor.afterProcess(processId, startMillis, stopMillis);
         }
@@ -106,8 +113,7 @@ public class JvmMetricsScheduler implements Scheduler {
             final JvmGcMetrics metrics = JvmGcCollector.collectGcMetrics();
             gcMetricsProcessor.process(metrics, processId, startMillis, stopMillis);
         } catch (Throwable t) {
-            Logger.error("JvmMetricsScheduler.processGCMetrics(" + processId + ", " + startMillis + ", "
-                    + stopMillis + ")", t);
+            LOGGER.error("processGCMetrics({}, {}, {}): has error!", processId, startMillis, stopMillis, t);
         } finally {
             gcMetricsProcessor.afterProcess(processId, startMillis, stopMillis);
         }
@@ -116,13 +122,11 @@ public class JvmMetricsScheduler implements Scheduler {
     private void processGCMetricsV3(long processId, long startMillis, long stopMillis) {
         gcMetricsV3Processor.beforeProcess(processId, startMillis, stopMillis);
         try {
-            final List<JvmGcMetricsV3> metricsList = JvmGcV3Collector.collectGcMetrics();
-            for (int i = 0, size = metricsList.size(); i < size; i++) {
-                gcMetricsV3Processor.process(metricsList.get(i), processId, startMillis, stopMillis);
+            for (JvmGcMetricsV3 metrics : JvmGcV3Collector.collectGcMetrics()) {
+                gcMetricsV3Processor.process(metrics, processId, startMillis, stopMillis);
             }
         } catch (Throwable t) {
-            Logger.error("JvmMetricsScheduler.processGCMetricsV3(" + processId + ", " + startMillis + ", "
-                    + stopMillis + ")", t);
+            LOGGER.error("processGCMetricsV3({}, {}, {}): has error!", processId, startMillis, stopMillis, t);
         } finally {
             gcMetricsV3Processor.afterProcess(processId, startMillis, stopMillis);
         }
@@ -134,23 +138,33 @@ public class JvmMetricsScheduler implements Scheduler {
             final JvmMemoryMetrics metrics = JvmMemoryCollector.collectMemoryMetrics();
             memoryMetricsProcessor.process(metrics, processId, startMillis, stopMillis);
         } catch (Throwable t) {
-            Logger.error("JvmMetricsScheduler.processMemoryMetrics(" + processId + ", " + startMillis + ", "
-                    + stopMillis + ")", t);
+            LOGGER.error("processMemoryMetrics({}, {}, {}): has error!", processId, startMillis, stopMillis, t);
         } finally {
             memoryMetricsProcessor.afterProcess(processId, startMillis, stopMillis);
+        }
+    }
+
+    private void processMemoryMetricsV3(long processId, long startMillis, long stopMillis) {
+        memoryMetricsV3Processor.beforeProcess(processId, startMillis, stopMillis);
+        try {
+            for (JvmMemoryMetricsV3 metrics : JvmMemoryV3Collector.collectMemoryMetrics()) {
+                memoryMetricsV3Processor.process(metrics, processId, startMillis, stopMillis);
+            }
+        } catch (Throwable t) {
+            LOGGER.error("processMemoryMetricsV3({}, {}, {}): has error!", processId, startMillis, stopMillis, t);
+        } finally {
+            memoryMetricsV3Processor.afterProcess(processId, startMillis, stopMillis);
         }
     }
 
     private void processBufferPoolMetrics(long processId, long startMillis, long stopMillis) {
         bufferPoolMetricsProcessor.beforeProcess(processId, startMillis, stopMillis);
         try {
-            final List<JvmBufferPoolMetrics> metricsList = JvmBufferPoolCollector.collectBufferPoolMetrics();
-            for (int i = 0, size = metricsList.size(); i < size; i++) {
-                bufferPoolMetricsProcessor.process(metricsList.get(i), processId, startMillis, stopMillis);
+            for (JvmBufferPoolMetrics metrics : JvmBufferPoolCollector.collectBufferPoolMetrics()) {
+                bufferPoolMetricsProcessor.process(metrics, processId, startMillis, stopMillis);
             }
         } catch (Throwable t) {
-            Logger.error("JvmMetricsScheduler.processBufferPoolMetrics(" + processId + ", " + startMillis + ", "
-                    + stopMillis + ")", t);
+            LOGGER.error("processBufferPoolMetrics({}, {}, {}): has error!", processId, startMillis, stopMillis, t);
         } finally {
             bufferPoolMetricsProcessor.afterProcess(processId, startMillis, stopMillis);
         }
@@ -162,8 +176,7 @@ public class JvmMetricsScheduler implements Scheduler {
             final JvmThreadMetrics metrics = JvmThreadCollector.collectThreadMetrics();
             threadMetricsProcessor.process(metrics, processId, startMillis, stopMillis);
         } catch (Throwable t) {
-            Logger.error("JvmMetricsScheduler.processThreadMetrics(" + processId + ", " + startMillis + ", "
-                    + stopMillis + ")", t);
+            LOGGER.error("processThreadMetrics({}, {}, {}): has error!", processId, startMillis, stopMillis, t);
         } finally {
             threadMetricsProcessor.afterProcess(processId, startMillis, stopMillis);
         }
@@ -175,8 +188,7 @@ public class JvmMetricsScheduler implements Scheduler {
             final JvmCompilationMetrics metrics = JvmCompilationCollector.collectCompilationMetrics();
             compilationProcessor.process(metrics, processId, startMillis, stopMillis);
         } catch (Throwable t) {
-            Logger.error("JvmMetricsScheduler.processCompilationMetrics(" + processId + ", " + startMillis + ", "
-                    + stopMillis + ")", t);
+            LOGGER.error("processCompilationMetrics({}, {}, {}): has error!", processId, startMillis, stopMillis, t);
         } finally {
             compilationProcessor.afterProcess(processId, startMillis, stopMillis);
         }
@@ -188,8 +200,7 @@ public class JvmMetricsScheduler implements Scheduler {
             final JvmFileDescriptorMetrics metrics = JvmFileDescCollector.collectFileDescMetrics();
             fileDescProcessor.process(metrics, processId, startMillis, stopMillis);
         } catch (Throwable t) {
-            Logger.error("JvmMetricsScheduler.processFileDescMetrics(" + processId + ", " + startMillis + ", "
-                    + stopMillis + ")", t);
+            LOGGER.error("processFileDescMetrics({}, {}, {}): has error!", processId, startMillis, stopMillis, t);
         } finally {
             fileDescProcessor.afterProcess(processId, startMillis, stopMillis);
         }

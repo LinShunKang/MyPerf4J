@@ -2,61 +2,41 @@ package cn.myperf4j.base.influxdb;
 
 import cn.myperf4j.base.http.HttpRequest;
 import cn.myperf4j.base.http.HttpRespStatus;
-import cn.myperf4j.base.http.HttpResponse;
-import cn.myperf4j.base.http.client.HttpClient;
-import cn.myperf4j.base.util.Base64;
-import cn.myperf4j.base.util.Base64.Encoder;
-import cn.myperf4j.base.util.Logger;
-import cn.myperf4j.base.util.StrUtils;
-import cn.myperf4j.base.util.concurrent.ExecutorManager;
+import cn.myperf4j.base.io.Bytes;
 
-import java.io.IOException;
-import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.ThreadPoolExecutor;
+import java.util.Base64;
+import java.util.Base64.Encoder;
 
-import static cn.myperf4j.base.http.HttpStatusClass.INFORMATIONAL;
+import static cn.myperf4j.base.config.InfluxDbConfig.DEFAULT_BATCH_SIZE;
+import static cn.myperf4j.base.config.InfluxDbConfig.DEFAULT_CONNECT_TIMEOUT;
+import static cn.myperf4j.base.config.InfluxDbConfig.DEFAULT_LINGER_MS;
+import static cn.myperf4j.base.config.InfluxDbConfig.DEFAULT_READ_TIMEOUT;
 import static cn.myperf4j.base.http.HttpStatusClass.SUCCESS;
 import static cn.myperf4j.base.util.StrUtils.isNotBlank;
-import static cn.myperf4j.base.util.concurrent.ThreadUtils.newThreadFactory;
 import static java.nio.charset.StandardCharsets.UTF_8;
-import static java.util.concurrent.TimeUnit.MINUTES;
 
 /**
  * Created by LinShunkang on 2020/05/18
  */
-public final class InfluxDbV1Client implements InfluxDbClient {
+public final class InfluxDbV1Client extends AbstractInfluxDbClient {
+
+    private static final String CLIENT_NAME = "InfluxDbV1Client";
+
+    private static final String REQ_URL_PATTERN = "http://%s:%d/write?db=%s";
 
     private static final Encoder BASE64_ENCODER = Base64.getEncoder();
-
-    private static final ThreadPoolExecutor ASYNC_EXECUTOR = new ThreadPoolExecutor(
-            1,
-            2,
-            3,
-            MINUTES,
-            new LinkedBlockingQueue<Runnable>(1024),
-            newThreadFactory("MyPerf4J-InfluxDbV1Client_"),
-            new ThreadPoolExecutor.DiscardOldestPolicy());
-
-    static {
-        ExecutorManager.addExecutorService(ASYNC_EXECUTOR);
-    }
 
     private final String writeReqUrl;
 
     private final String authorization;
 
-    private final HttpClient httpClient;
-
     public InfluxDbV1Client(Builder builder) {
-        this.writeReqUrl = "http://" + builder.host + ":" + builder.port + "/write?db=" + builder.database;
+        super(CLIENT_NAME, builder.connectTimeout, builder.readTimeout, builder.batchSize, builder.lingerMs);
+        this.writeReqUrl = String.format(REQ_URL_PATTERN, builder.host, builder.port, builder.database);
         this.authorization = buildAuthorization(builder);
-        this.httpClient = new HttpClient.Builder()
-                .connectTimeout(builder.connectTimeout)
-                .readTimeout(builder.readTimeout)
-                .build();
     }
 
-    private String buildAuthorization(Builder builder) {
+    private static String buildAuthorization(Builder builder) {
         if (isNotBlank(builder.username) && isNotBlank(builder.password)) {
             final String auth = builder.username + ':' + builder.password;
             return "Basic " + BASE64_ENCODER.encodeToString(auth.getBytes(UTF_8));
@@ -65,65 +45,17 @@ public final class InfluxDbV1Client implements InfluxDbClient {
     }
 
     @Override
-    public boolean writeMetricsSync(String content) {
-        final HttpRequest req = new HttpRequest.Builder()
-                .url(writeReqUrl)
-                .header("Authorization", authorization)
-                .post(content)
-                .build();
-        try {
-            final HttpResponse response = httpClient.execute(req);
-            final HttpRespStatus status = response.getStatus();
-            if (status.statusClass() == SUCCESS) {
-                if (Logger.isDebugEnable()) {
-                    Logger.debug("InfluxDbV1Client.writeMetricsSync(): respStatus=" + status.simpleString()
-                            + ", reqBody=" + content);
-                }
-                return true;
-            }
-
-            if (status.statusClass() != INFORMATIONAL && status.statusClass() != SUCCESS) {
-                Logger.warn("InfluxDbV1Client.writeMetricsSync(): respStatus=" + status.simpleString()
-                        + ", reqBody=" + content);
-            }
-        } catch (IOException e) {
-            Logger.warn("InfluxDbV1Client.writeMetricsSync() catch IOException!", e);
-        } catch (Throwable t) {
-            Logger.error("InfluxDbV1Client.writeMetricsSync() catch Exception!", t);
-        }
-        return false;
-    }
-
-    @Override
-    public boolean writeMetricsAsync(final String content) {
-        if (StrUtils.isBlank(content)) {
-            return false;
+    protected boolean doWrite(Bytes payload, boolean compressed) {
+        final HttpRequest.Builder reqBuilder = new HttpRequest.Builder().url(writeReqUrl);
+        if (isNotBlank(authorization)) {
+            reqBuilder.header("Authorization", authorization);
         }
 
-        try {
-            ASYNC_EXECUTOR.execute(new Runnable() {
-                @Override
-                public void run() {
-                    writeMetricsSync(content);
-                }
-            });
-            return true;
-        } catch (Throwable t) {
-            Logger.error("InfluxDbV1Client.writeMetricsAsync(): t=" + t.getMessage(), t);
-        }
-        return false;
-    }
-
-    @Override
-    public boolean close() {
-        return true; //do nothing.
+        final HttpRespStatus status = writeRequest(applyPayload(reqBuilder, payload, compressed).build());
+        return status.statusClass() == SUCCESS;
     }
 
     public static class Builder {
-
-        private static final int DEFAULT_CONNECT_TIMEOUT = 3000;
-
-        private static final int DEFAULT_READ_TIMEOUT = 5000;
 
         private String host;
 
@@ -139,9 +71,15 @@ public final class InfluxDbV1Client implements InfluxDbClient {
 
         private int readTimeout;
 
+        private int batchSize;
+
+        private int lingerMs;
+
         public Builder() {
             this.connectTimeout = DEFAULT_CONNECT_TIMEOUT;
             this.readTimeout = DEFAULT_READ_TIMEOUT;
+            this.batchSize = DEFAULT_BATCH_SIZE;
+            this.lingerMs = DEFAULT_LINGER_MS;
         }
 
         public Builder host(String host) {
@@ -176,6 +114,16 @@ public final class InfluxDbV1Client implements InfluxDbClient {
 
         public Builder readTimeout(int readTimeout) {
             this.readTimeout = readTimeout;
+            return this;
+        }
+
+        public Builder batchSize(int batchSize) {
+            this.batchSize = batchSize;
+            return this;
+        }
+
+        public Builder lingerMs(int lingerMs) {
+            this.lingerMs = lingerMs;
             return this;
         }
 

@@ -2,6 +2,8 @@ package cn.myperf4j.base.metric;
 
 import cn.myperf4j.base.MethodTag;
 
+import static java.lang.Integer.MAX_VALUE;
+
 /**
  * Created by LinShunkang on 2018/3/11
  */
@@ -27,9 +29,9 @@ public final class MethodMetrics extends Metrics {
 
     private final int methodTagId;
 
-    private final long startMillTime;
+    private final long startMillis;
 
-    private final long stopMillTime;
+    private final long stopMillis;
 
     private int minTime = -1; //ms
 
@@ -45,11 +47,11 @@ public final class MethodMetrics extends Metrics {
 
     private double totalTimePercent;
 
-    private MethodMetrics(MethodTag methodTag, int methodTagId, long startMillTime, long stopMillTime) {
+    private MethodMetrics(MethodTag methodTag, int methodTagId, long startMillis, long stopMillis) {
         this.methodTag = methodTag;
         this.methodTagId = methodTagId;
-        this.startMillTime = startMillTime;
-        this.stopMillTime = stopMillTime;
+        this.startMillis = startMillis;
+        this.stopMillis = stopMillis;
     }
 
     public MethodTag getMethodTag() {
@@ -149,9 +151,13 @@ public final class MethodMetrics extends Metrics {
     }
 
     public int getRPS() {
-        long seconds = (stopMillTime - startMillTime) / 1000;
-        seconds = seconds <= 0L ? 1 : seconds;
-        return (int) (totalCount / seconds);
+        final long elapsedMillis = stopMillis - startMillis;
+        if (totalCount <= 0L || elapsedMillis <= 0L) {
+            return 0;
+        }
+
+        final long rps = (totalCount * 1000L) / elapsedMillis;
+        return rps > MAX_VALUE ? MAX_VALUE : (int) rps;
     }
 
     @Override
@@ -176,11 +182,8 @@ public final class MethodMetrics extends Metrics {
                 '}';
     }
 
-    public static MethodMetrics getInstance(MethodTag methodTag,
-                                            int methodTagId,
-                                            long startMillTime,
-                                            long stopMillTime) {
-        return new MethodMetrics(methodTag, methodTagId, startMillTime, stopMillTime);
+    public static MethodMetrics getInstance(MethodTag methodTag, int methodTagId, long startMillis, long stopMillis) {
+        return new MethodMetrics(methodTag, methodTagId, startMillis, stopMillis);
     }
 
     public static double[] getPercentiles() {

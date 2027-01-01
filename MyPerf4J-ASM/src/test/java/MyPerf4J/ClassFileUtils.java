@@ -1,15 +1,13 @@
 package MyPerf4J;
 
-import cn.myperf4j.base.util.Logger;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileFilter;
-import java.io.FileInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.URL;
 import java.net.URLDecoder;
+import java.nio.file.Files;
 import java.util.Enumeration;
 
 /**
@@ -17,19 +15,20 @@ import java.util.Enumeration;
  */
 public final class ClassFileUtils {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(ClassFileUtils.class);
+
     private ClassFileUtils() {
         //empty
     }
 
     public static byte[] getClassFileContent(String fullClassName) throws IOException {
-        int idx = fullClassName.lastIndexOf(".");
-        String simpleClassName = fullClassName.substring(idx + 1);
-        File targetClassFile = getClasses(fullClassName.substring(0, idx), true, simpleClassName + ".class");
+        final int idx = fullClassName.lastIndexOf(".");
+        final String simpleClassName = fullClassName.substring(idx + 1);
+        final File targetClassFile = getClasses(fullClassName.substring(0, idx), true, simpleClassName + ".class");
         if (targetClassFile == null) {
             return null;
         }
-
-        return toByteArray(new FileInputStream(targetClassFile));
+        return Files.readAllBytes(targetClassFile.toPath());
     }
 
     private static File getClasses(String basePackage, boolean recursive, String targetClassName) {
@@ -38,23 +37,24 @@ public final class ClassFileUtils {
             packageName = packageName.substring(0, packageName.lastIndexOf('.'));
         }
 
-        String package2Path = packageName.replace('.', '/');
+        final String package2Path = packageName.replace('.', '/');
         try {
-            Enumeration<URL> dirs = Thread.currentThread().getContextClassLoader().getResources(package2Path);
+            final Enumeration<URL> dirs = Thread.currentThread().getContextClassLoader().getResources(package2Path);
             while (dirs.hasMoreElements()) {
-                URL url = dirs.nextElement();
-                String protocol = url.getProtocol();
+                final URL url = dirs.nextElement();
+                final String protocol = url.getProtocol();
                 if ("file".equals(protocol)) {
-                    Logger.debug("ClassScanner scanning file type class....");
-                    String filePath = URLDecoder.decode(url.getFile(), "UTF-8");
-                    File file = scanByFile(packageName, filePath, recursive, targetClassName);
+                    LOGGER.debug("ClassScanner scanning file type class....");
+
+                    final String filePath = URLDecoder.decode(url.getFile(), "UTF-8");
+                    final File file = scanByFile(packageName, filePath, recursive, targetClassName);
                     if (file != null) {
                         return file;
                     }
                 }
             }
         } catch (IOException e) {
-            Logger.error("ClassScanner.getClasses(" + basePackage + ", " + recursive + ")", e);
+            LOGGER.error("getClasses({}, {})", basePackage, recursive, e);
         }
         return null;
     }
@@ -63,19 +63,17 @@ public final class ClassFileUtils {
                                    String packagePath,
                                    final boolean recursive,
                                    String targetClassName) {
-        File dir = new File(packagePath);
+        final File dir = new File(packagePath);
         if (!dir.exists() || !dir.isDirectory()) {
             return null;
         }
 
-        File[] dirFiles = dir.listFiles(new FileFilter() {
-            // 自定义文件过滤规则
-            public boolean accept(File file) {
-                if (file.isDirectory()) {
-                    return recursive;
-                }
-                return filterClassName(file.getName());
+        // 自定义文件过滤规则
+        final File[] dirFiles = dir.listFiles(file -> {
+            if (file.isDirectory()) {
+                return recursive;
             }
+            return filterClassName(file.getName());
         });
 
         if (dirFiles == null) {
@@ -97,15 +95,5 @@ public final class ClassFileUtils {
 
     private static boolean filterClassName(String className) {
         return className.endsWith(".class");
-    }
-
-    private static byte[] toByteArray(InputStream in) throws IOException {
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        byte[] buffer = new byte[1024 * 4];
-        int n;
-        while ((n = in.read(buffer)) != -1) {
-            out.write(buffer, 0, n);
-        }
-        return out.toByteArray();
     }
 }

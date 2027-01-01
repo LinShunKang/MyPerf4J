@@ -13,6 +13,19 @@ public final class ArrayUtils {
         return !isEmpty(arr);
     }
 
+    public static <T> boolean contains(T[] array, T target) {
+        if (array == null || target == null) {
+            return false;
+        }
+
+        for (T t : array) {
+            if (target.equals(t)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private ArrayUtils() {
         //empty
     }

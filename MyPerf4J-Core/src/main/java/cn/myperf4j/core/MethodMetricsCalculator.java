@@ -3,8 +3,9 @@ package cn.myperf4j.core;
 import cn.myperf4j.base.MethodTag;
 import cn.myperf4j.base.buffer.LongBuf;
 import cn.myperf4j.base.buffer.LongBufPool;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 import cn.myperf4j.base.metric.MethodMetrics;
-import cn.myperf4j.base.util.Logger;
 import cn.myperf4j.core.recorder.Recorder;
 
 import static cn.myperf4j.base.util.NumUtils.parseKey;
@@ -15,25 +16,25 @@ import static cn.myperf4j.base.util.NumUtils.parseValue;
  */
 public final class MethodMetricsCalculator {
 
-    private static final ThreadLocal<long[]> LONG_ARR_TL = new ThreadLocal<long[]>() {
-        @Override
-        protected long[] initialValue() {
-            return new long[MethodMetrics.getPercentiles().length];
-        }
-    };
+    private static final Logger LOGGER = LoggerFactory.getLogger(MethodMetricsCalculator.class);
+
+    private static final ThreadLocal<long[]> LONG_ARR_TL =
+            ThreadLocal.withInitial(() -> new long[MethodMetrics.getPercentiles().length]);
 
     private static final LongBufPool longBufPool = LongBufPool.getInstance();
 
     public static MethodMetrics calMetrics(Recorder recorder, MethodTag methodTag, long startTime, long stopTime) {
-        final int diffCount = recorder.getDiffCount();
-        try (LongBuf longBuf = longBufPool.acquire(diffCount)) {
-            final long totalCount = recorder.fillSortedRecords(longBuf);
-            return calMetrics(recorder, methodTag, startTime, stopTime, longBuf, totalCount, diffCount);
-        } catch (Exception e) {
-            Logger.error("MethodMetricsCalculator.calMetrics(" + recorder + ", " + methodTag + ", "
-                    + startTime + ", " + stopTime + ")", e);
+        if (!recorder.hasRecord()) {
+            return MethodMetrics.getInstance(methodTag, recorder.methodTagId(), startTime, stopTime);
         }
-        return MethodMetrics.getInstance(methodTag, recorder.getMethodTagId(), startTime, stopTime);
+
+        try (LongBuf longBuf = longBufPool.acquire(recorder.estimateDiffCount())) {
+            final long totalCount = recorder.fillSortedRecords(longBuf);
+            return calMetrics(recorder, methodTag, startTime, stopTime, longBuf, totalCount);
+        } catch (Exception e) {
+            LOGGER.error("calMetrics({}, {}, {}, {})", recorder, methodTag, startTime, stopTime, e);
+        }
+        return MethodMetrics.getInstance(methodTag, recorder.methodTagId(), startTime, stopTime);
     }
 
     private static MethodMetrics calMetrics(Recorder rec,
@@ -41,17 +42,17 @@ public final class MethodMetricsCalculator {
                                             long startTime,
                                             long stopTime,
                                             LongBuf sortedRecords,
-                                            long totalCount,
-                                            int diffCount) {
-        final MethodMetrics result = MethodMetrics.getInstance(methodTag, rec.getMethodTagId(), startTime, stopTime);
-        if (diffCount <= 0) {
+                                            long totalCount) {
+        final int writerIdx = sortedRecords.writerIndex();
+        final MethodMetrics result = MethodMetrics.getInstance(methodTag, rec.methodTagId(), startTime, stopTime);
+        if (totalCount <= 0L || writerIdx <= 0) {
             return result;
         }
 
         final long[] buf = sortedRecords._buf();
         result.setTotalCount(totalCount);
         result.setMinTime(parseKey(buf[0]));
-        result.setMaxTime(parseKey(buf[sortedRecords.writerIndex() - 1]));
+        result.setMaxTime(parseKey(buf[writerIdx - 1]));
 
         final long[] tpIndexArr = getTpIndexArr(totalCount);
         final int tpIndexArrLen = tpIndexArr.length;
@@ -59,23 +60,24 @@ public final class MethodMetricsCalculator {
         int tpIndex = 0, timeCost, count;
         double sigma = 0.0D; //∑
         long countMile = 0L, totalTime = 0L, kvLong;
-        for (int i = 0, writerIdx = sortedRecords.writerIndex(); i < writerIdx; ) {
+        for (int i = 0; i < writerIdx;) {
             kvLong = buf[i++];
             timeCost = parseKey(kvLong);
             count = parseValue(kvLong);
 
-            totalTime += (long) timeCost * count;
+            final long costSum = (long) timeCost * count;
+            totalTime += costSum;
             countMile += count;
 
             while (tpIndex < tpIndexArrLen && countMile >= tpIndexArr[tpIndex]) {
                 tpArr[tpIndex++] = timeCost;
             }
-            sigma += count * Math.pow(timeCost, 2.0);
+            sigma += (double) costSum * timeCost;
         }
 
         final double avgTime = ((double) totalTime) / totalCount;
         result.setAvgTime(avgTime);
-        result.setStdDev(Math.sqrt((sigma / totalCount) - Math.pow(avgTime, 2.0)));
+        result.setStdDev(Math.sqrt(Math.max(0.0D, (sigma / totalCount) - avgTime * avgTime)));
         result.setTotalTime(totalTime);
         result.setTotalTimePercent((double) totalTime / (stopTime - startTime));
         return reviseStatistic(result);

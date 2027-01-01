@@ -5,17 +5,20 @@ import cn.myperf4j.base.http.HttpMethod;
 import cn.myperf4j.base.http.HttpRequest;
 import cn.myperf4j.base.http.HttpRespStatus;
 import cn.myperf4j.base.http.HttpResponse;
-import cn.myperf4j.base.util.collections.ArrayUtils;
-import cn.myperf4j.base.util.collections.ListUtils;
+import cn.myperf4j.base.io.Bytes;
 
-import java.io.BufferedOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
 
 import static cn.myperf4j.base.http.HttpMethod.POST;
 import static cn.myperf4j.base.http.HttpStatusClass.SUCCESS;
+import static cn.myperf4j.base.util.collections.ListUtils.isNotEmpty;
 import static cn.myperf4j.base.util.io.InputStreamUtils.toBytes;
 
 /**
@@ -33,25 +36,25 @@ public final class HttpClient {
     }
 
     public HttpResponse execute(HttpRequest request) throws IOException {
-        HttpURLConnection urlConn = createConnection(request);
+        final HttpURLConnection urlConn = createConnection(request);
         urlConn.connect();
 
-        HttpHeaders headers = new HttpHeaders(urlConn.getHeaderFields());
-        HttpRespStatus status = HttpRespStatus.valueOf(urlConn.getResponseCode());
-        if (SUCCESS.contains(status.code())) {
-            return new HttpResponse(status, headers, toBytes(urlConn.getInputStream()));
-        } else {
-            return new HttpResponse(status, headers, toBytes(urlConn.getErrorStream()));
+        final HttpHeaders headers = new HttpHeaders(urlConn.getHeaderFields());
+        final HttpRespStatus status = HttpRespStatus.valueOf(urlConn.getResponseCode());
+        try (InputStream is = SUCCESS.contains(status.code())
+                ? urlConn.getInputStream()
+                : urlConn.getErrorStream()) {
+            return new HttpResponse(status, headers, toBytes(is));
         }
     }
 
     private HttpURLConnection createConnection(HttpRequest request) throws IOException {
-        URL url = new URL(request.getFullUrl());
-        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+        final URL url = new URL(request.getFullUrl());
+        final HttpURLConnection conn = (HttpURLConnection) url.openConnection();
         conn.setConnectTimeout(connectTimeout);
         conn.setReadTimeout(readTimeout);
 
-        HttpMethod method = request.getMethod();
+        final HttpMethod method = request.getMethod();
         conn.setRequestMethod(method.getName());
         conn.setDoOutput(method == POST);
         conn.setDoInput(true);
@@ -63,27 +66,24 @@ public final class HttpClient {
     }
 
     private void configureHeaders(HttpRequest request, HttpURLConnection conn) {
-        HttpHeaders headers = request.getHeaders();
-        List<String> names = headers.names();
-        for (int i = 0; i < names.size(); i++) {
-            String name = names.get(i);
-            List<String> values = headers.getValues(name);
-            if (ListUtils.isEmpty(values)) {
-                continue;
-            }
-
-            for (int k = 0; k < values.size(); k++) {
-                conn.addRequestProperty(name, values.get(k));
+        final Map<String, List<String>> headerMap = request.getHeaders().headers();
+        for (final Entry<String, List<String>> entry : headerMap.entrySet()) {
+            final String name = entry.getKey();
+            final List<String> values = entry.getValue();
+            if (isNotEmpty(values)) {
+                for (String value : values) {
+                    conn.addRequestProperty(name, value);
+                }
             }
         }
     }
 
     private void writeBody(HttpRequest request, HttpURLConnection conn) throws IOException {
-        HttpMethod method = request.getMethod();
-        byte[] body = request.getBody();
-        if (method.isPermitsBody() && ArrayUtils.isNotEmpty(body)) {
-            try (BufferedOutputStream bufferedOs = new BufferedOutputStream(conn.getOutputStream())) {
-                bufferedOs.write(body);
+        final Bytes body = request.getBody();
+        final HttpMethod method = request.getMethod();
+        if (method.isPermitsBody() && body.isNotEmpty()) {
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(body.bytes(), 0, body.length());
             }
         }
     }
