@@ -1,7 +1,8 @@
 package cn.myperf4j.base.util.concurrent;
 
 import cn.myperf4j.base.buffer.LongBuf;
-import cn.myperf4j.base.util.Logger;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -19,6 +20,8 @@ import java.util.concurrent.atomic.AtomicIntegerArray;
  * Created by LinShunkang on 2021/03/19
  */
 public class AtomicIntHashCounterTest {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(AtomicIntHashCounterTest.class);
 
     @Test
     public void testSimpleIncrease() {
@@ -188,7 +191,7 @@ public class AtomicIntHashCounterTest {
                 increase(integerMap, j, 1);
             }
         }
-        Logger.info("x=" + x + ", y=" + y + ", cost=" + (System.nanoTime() - start) / 1000_000 + "ms");
+        LOGGER.info("x={}, y={}, cost={}ms", x, y, (System.nanoTime() - start) / 1000_000);
     }
 
     @Test

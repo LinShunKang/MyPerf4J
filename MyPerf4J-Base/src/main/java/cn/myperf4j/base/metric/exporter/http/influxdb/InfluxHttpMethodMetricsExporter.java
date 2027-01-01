@@ -2,10 +2,11 @@ package cn.myperf4j.base.metric.exporter.http.influxdb;
 
 import cn.myperf4j.base.influxdb.InfluxDbClient;
 import cn.myperf4j.base.influxdb.InfluxDbClientFactory;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 import cn.myperf4j.base.metric.MethodMetrics;
 import cn.myperf4j.base.metric.exporter.MethodMetricsExporter;
 import cn.myperf4j.base.metric.formatter.influxdb.InfluxMethodMetricsFormatter;
-import cn.myperf4j.base.util.Logger;
 import cn.myperf4j.base.util.collections.ListUtils;
 
 import java.util.ArrayList;
@@ -17,6 +18,8 @@ import java.util.concurrent.ConcurrentMap;
  * Created by LinShunkang on 2020/05/17
  */
 public class InfluxHttpMethodMetricsExporter implements MethodMetricsExporter {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(InfluxHttpMethodMetricsExporter.class);
 
     private static final int BATCH_SIZE = 256;
 
@@ -37,8 +40,7 @@ public class InfluxHttpMethodMetricsExporter implements MethodMetricsExporter {
         if (metricsList != null) {
             metricsList.add(metrics);
         } else {
-            Logger.error("InfluxHttpMethodMetricsExporter.process(" + processId + ", " + startMillis + ", "
-                    + stopMillis + "): metricsList is null!!!");
+            LOGGER.error("process({}, {}, {}): metricsList is null!", processId, startMillis, stopMillis);
         }
     }
 
@@ -46,8 +48,7 @@ public class InfluxHttpMethodMetricsExporter implements MethodMetricsExporter {
     public void afterProcess(long processId, long startMillis, long stopMillis) {
         final List<MethodMetrics> metricsList = metricsMap.remove(processId);
         if (metricsList == null) {
-            Logger.warn("InfluxHttpMethodMetricsExporter.afterProcess(" + processId + ", " + startMillis + ", "
-                    + stopMillis + "): metricsList is null!!!");
+            LOGGER.warn("afterProcess({}, {}, {}): metricsList is null!", processId, startMillis, stopMillis);
             return;
         }
 

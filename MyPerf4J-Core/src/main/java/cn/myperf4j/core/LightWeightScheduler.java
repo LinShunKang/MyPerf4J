@@ -1,7 +1,8 @@
 package cn.myperf4j.core;
 
 import cn.myperf4j.base.Scheduler;
-import cn.myperf4j.base.util.Logger;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 import cn.myperf4j.base.util.concurrent.ExecutorManager;
 import cn.myperf4j.base.util.concurrent.ThreadUtils;
 
@@ -20,6 +21,8 @@ import static java.util.concurrent.TimeUnit.MILLISECONDS;
  * Created by LinShunkang on 2018/8/22
  */
 public final class LightWeightScheduler {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(LightWeightScheduler.class);
 
     private static final ScheduledThreadPoolExecutor scheduledExecutor = new ScheduledThreadPoolExecutor(2,
             ThreadUtils.newThreadFactory("MyPerf4J-LightWeightScheduler-"),
@@ -82,11 +85,11 @@ public final class LightWeightScheduler {
         try {
             scheduler.run(lastTimeSliceStartTime, milliTimeSlice);
         } catch (Throwable t) {
-            Logger.error("LightWeightScheduler.runTask(" + scheduler + ", " + lastTimeSliceStartTime + ")", t);
+            LOGGER.error("runTask({}, {})", scheduler, lastTimeSliceStartTime, t);
         } finally {
-            if (Logger.isDebugEnable()) {
-                Logger.debug("LightWeightScheduler.runTask(" + scheduler.name() + ", " + lastTimeSliceStartTime
-                        + ") cost: " + (currentTimeMillis() - curMillis) + "ms");
+            if (LOGGER.isDebugEnabled()) {
+                final long elapsed = currentTimeMillis() - curMillis;
+                LOGGER.debug("runTask({}, {}) cost: {}ms", scheduler.name(), lastTimeSliceStartTime, elapsed);
             }
         }
     }

@@ -1,6 +1,7 @@
 package MyPerf4J;
 
-import cn.myperf4j.base.util.Logger;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 
 import java.io.File;
 import java.io.IOException;
@@ -13,6 +14,8 @@ import java.util.Enumeration;
  * Created by LinShunkang on 2018/10/17
  */
 public final class ClassFileUtils {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(ClassFileUtils.class);
 
     private ClassFileUtils() {
         //empty
@@ -41,7 +44,7 @@ public final class ClassFileUtils {
                 final URL url = dirs.nextElement();
                 final String protocol = url.getProtocol();
                 if ("file".equals(protocol)) {
-                    Logger.debug("ClassScanner scanning file type class....");
+                    LOGGER.debug("ClassScanner scanning file type class....");
 
                     final String filePath = URLDecoder.decode(url.getFile(), "UTF-8");
                     final File file = scanByFile(packageName, filePath, recursive, targetClassName);
@@ -51,7 +54,7 @@ public final class ClassFileUtils {
                 }
             }
         } catch (IOException e) {
-            Logger.error("ClassScanner.getClasses(" + basePackage + ", " + recursive + ")", e);
+            LOGGER.error("getClasses({}, {})", basePackage, recursive, e);
         }
         return null;
     }

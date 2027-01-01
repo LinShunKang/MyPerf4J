@@ -1,6 +1,7 @@
 package cn.myperf4j.base.influxdb;
 
 import cn.myperf4j.base.http.HttpRequest;
+import cn.myperf4j.base.http.HttpRespStatus;
 import cn.myperf4j.base.io.Bytes;
 
 import java.util.Base64;
@@ -10,6 +11,7 @@ import static cn.myperf4j.base.config.InfluxDbConfig.DEFAULT_BATCH_SIZE;
 import static cn.myperf4j.base.config.InfluxDbConfig.DEFAULT_CONNECT_TIMEOUT;
 import static cn.myperf4j.base.config.InfluxDbConfig.DEFAULT_LINGER_MS;
 import static cn.myperf4j.base.config.InfluxDbConfig.DEFAULT_READ_TIMEOUT;
+import static cn.myperf4j.base.http.HttpStatusClass.SUCCESS;
 import static cn.myperf4j.base.util.StrUtils.isNotBlank;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
@@ -48,7 +50,9 @@ public final class InfluxDbV1Client extends AbstractInfluxDbClient {
         if (isNotBlank(authorization)) {
             reqBuilder.header("Authorization", authorization);
         }
-        return writeRequest(applyPayload(reqBuilder, payload, compressed).build());
+
+        final HttpRespStatus status = writeRequest(applyPayload(reqBuilder, payload, compressed).build());
+        return status.statusClass() == SUCCESS;
     }
 
     public static class Builder {

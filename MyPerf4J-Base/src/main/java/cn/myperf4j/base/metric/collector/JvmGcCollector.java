@@ -1,7 +1,8 @@
 package cn.myperf4j.base.metric.collector;
 
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 import cn.myperf4j.base.metric.JvmGcMetrics;
-import cn.myperf4j.base.util.Logger;
 import cn.myperf4j.base.util.collections.SetUtils;
 
 import java.lang.management.GarbageCollectorMXBean;
@@ -19,6 +20,8 @@ import java.util.Set;
  * -XX:+UseZGC
  */
 public final class JvmGcCollector {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(JvmGcCollector.class);
 
     private static final Set<String> YOUNG_GC_SET = SetUtils.of(
             "Copy",
@@ -82,7 +85,7 @@ public final class JvmGcCollector {
                 zGcPausesTime += gcMxBean.getCollectionTime();
                 zGcPausesCount += gcMxBean.getCollectionCount();
             } else {
-                Logger.debug("Unknown GC: " + gcName);
+                LOGGER.debug("Unknown GC: {}", gcName);
             }
         }
 

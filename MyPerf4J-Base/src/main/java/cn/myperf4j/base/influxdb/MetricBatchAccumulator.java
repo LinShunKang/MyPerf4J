@@ -2,7 +2,8 @@ package cn.myperf4j.base.influxdb;
 
 import cn.myperf4j.base.annotation.VisibleForTesting;
 import cn.myperf4j.base.io.Bytes;
-import cn.myperf4j.base.util.Logger;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 import cn.myperf4j.base.util.lang.BytesUtils;
 
 import java.util.ArrayDeque;
@@ -27,6 +28,8 @@ import static java.util.concurrent.TimeUnit.SECONDS;
  * 队首 {@code Batch} 在写满封包（达到 {@code batchSize} / 主动 {@code flush}）或 {@code lingerMs} 到期后由 {@code SendTask} 异步刷出。
  */
 final class MetricBatchAccumulator {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(MetricBatchAccumulator.class);
 
     private static final int DEFAULT_MAX_BUFFERED_BYTES = 4 * 1024 * 1024;
 
@@ -202,7 +205,7 @@ final class MetricBatchAccumulator {
 
         final long now = System.nanoTime();
         if (lastDropWarnNano == 0L || now - lastDropWarnNano >= DROP_WARN_INTERVAL_NANOS) {
-            Logger.warn(clientName + " dropped " + pendingWarnDrops + " metric batch(es): " + reason);
+            LOGGER.warn("{} dropped {} metric batch(es): {}", clientName, pendingWarnDrops, reason);
             pendingWarnDrops = 0L;
             lastDropWarnNano = now;
         }
@@ -422,7 +425,7 @@ final class MetricBatchAccumulator {
             try {
                 sender.send(batch.toBytes());
             } catch (Throwable t) {
-                Logger.error(clientName + ".senderLoop() catch Exception!", t);
+                LOGGER.error("{}.senderLoop() catch Exception!", clientName, t);
             } finally {
                 onBatchComplete(batch);
             }

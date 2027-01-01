@@ -1,12 +1,11 @@
 package cn.myperf4j.asm.aop;
 
 import cn.myperf4j.base.config.ProfilingFilter;
-import cn.myperf4j.base.util.Logger;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 import cn.myperf4j.base.util.TypeDescUtils;
 import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.MethodVisitor;
-
-import java.util.Arrays;
 
 import static cn.myperf4j.asm.util.ClassUtils.isInvocationHandler;
 import static cn.myperf4j.asm.util.ClassUtils.isInvocationHandlerMethod;
@@ -15,6 +14,8 @@ import static cn.myperf4j.asm.util.ClassUtils.isInvocationHandlerMethod;
  * Created by LinShunkang on 2018/4/15
  */
 public class ProfilingClassAdapter extends AbstractClassAdapter {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(ProfilingClassAdapter.class);
 
     private boolean isInvocationHandler;
 
@@ -49,9 +50,9 @@ public class ProfilingClassAdapter extends AbstractClassAdapter {
             return null;
         }
 
-        if (Logger.isDebugEnable()) {
-            Logger.debug("ProfilingClassAdapter.visitMethod(" + access + ", " + name + ", " + desc + ", "
-                    + signature + ", " + Arrays.toString(exceptions) + "), innerClassName=" + innerClassName);
+        if (LOGGER.isDebugEnabled()) {
+            LOGGER.debug("visitMethod({}, {}, {}, {}, {}), innerClassName={}",
+                    access, name, desc, signature, exceptions, innerClassName);
         }
 
         if (isInvocationHandler && isInvocationHandlerMethod(name, desc)) {

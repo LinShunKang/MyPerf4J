@@ -1,6 +1,7 @@
 package cn.myperf4j.base.config;
 
-import cn.myperf4j.base.util.Logger;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 
 import static cn.myperf4j.base.config.MyProperties.getInt;
 import static cn.myperf4j.base.config.MyProperties.getStr;
@@ -25,6 +26,8 @@ import static cn.myperf4j.base.util.StrUtils.isBlank;
  * Created by LinShunkang on 2020/05/24
  */
 public class InfluxDbConfig {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(InfluxDbConfig.class);
 
     public static final int DEFAULT_CONNECT_TIMEOUT = 3000;
 
@@ -130,19 +133,19 @@ public class InfluxDbConfig {
         String version = getStr(VERSION);
         if (isBlank(version)) {
             version = "1.x";
-            Logger.info(VERSION.key() + " is not configured, so use '1.x' as default version.");
+            LOGGER.info("{} is not configured, so use '1.x' as default version.", VERSION.key());
         }
 
         String host = getStr(HOST);
         if (isBlank(host)) {
             host = "127.0.0.1";
-            Logger.info(HOST.key() + " is not configured, so use '127.0.0.1' as default host.");
+            LOGGER.info("{} is not configured, so use '127.0.0.1' as default host.", HOST.key());
         }
 
         Integer port = getInt(PORT);
         if (port == null) {
             port = 8086;
-            Logger.info(PORT.key() + " is not configured, so use '8086' as default port.");
+            LOGGER.info("{} is not configured, so use '8086' as default port.", PORT.key());
         }
 
         final String db = getStr(DATABASE);

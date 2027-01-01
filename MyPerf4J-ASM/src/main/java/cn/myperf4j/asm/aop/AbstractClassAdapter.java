@@ -3,12 +3,12 @@ package cn.myperf4j.asm.aop;
 import cn.myperf4j.base.config.LevelMappingFilter;
 import cn.myperf4j.base.config.ProfilingConfig;
 import cn.myperf4j.base.config.ProfilingFilter;
-import cn.myperf4j.base.util.Logger;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 import cn.myperf4j.base.util.TypeDescUtils;
 import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.FieldVisitor;
 
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -24,6 +24,8 @@ import static org.objectweb.asm.Opcodes.ASM9;
  * Created by LinShunkang on 2026/07/05
  */
 public abstract class AbstractClassAdapter extends ClassVisitor {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(AbstractClassAdapter.class);
 
     protected final String innerClassName;
 
@@ -48,9 +50,8 @@ public abstract class AbstractClassAdapter extends ClassVisitor {
 
     @Override
     public void visit(int version, int access, String name, String signature, String superName, String[] interfaces) {
-        if (Logger.isDebugEnable()) {
-            Logger.debug("AbstractClassAdapter.visit(" + version + ", " + access + ", " + name + ", "
-                    + signature + ", " + superName + ", " + Arrays.toString(interfaces) + ")");
+        if (LOGGER.isDebugEnabled()) {
+            LOGGER.debug("visit({}, {}, {}, {}, {}, {})", version, access, name, signature, superName, interfaces);
         }
 
         super.visit(version, access, name, signature, superName, interfaces);

@@ -3,7 +3,8 @@ package cn.myperf4j.bench;
 import cn.myperf4j.base.MethodTag;
 import cn.myperf4j.base.config.MetricsConfig;
 import cn.myperf4j.base.config.ProfilingConfig;
-import cn.myperf4j.base.util.Logger;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 import cn.myperf4j.core.AbstractMethodTagMaintainer;
 import cn.myperf4j.core.MethodTagMaintainer;
 import org.openjdk.jmh.annotations.Benchmark;
@@ -205,6 +206,8 @@ public class MethodTagMaintainerBenchmark {
      */
     private static final class LegacyMethodTagMaintainer extends AbstractMethodTagMaintainer {
 
+        private static final Logger LOGGER = LoggerFactory.getLogger(LegacyMethodTagMaintainer.class);
+
         private static final int MAX_NUM = 1024 * 32;
 
         private static final MetricsConfig METRICS_CONFIG = ProfilingConfig.metricsConfig();
@@ -219,8 +222,7 @@ public class MethodTagMaintainerBenchmark {
         public int addMethodTag(MethodTag methodTag) {
             final int methodId = index.getAndIncrement();
             if (methodId >= MAX_NUM) {
-                Logger.warn("LegacyMethodTagMaintainer.addMethodTag(" + methodTag + "): methodId >= MAX_NUM: "
-                        + methodId + " >= " + MAX_NUM + ", ignored!!!");
+                LOGGER.warn("addMethodTag({}): methodId[{}] >= MAX_NUM[{}], ignored!", methodTag, methodId, MAX_NUM);
                 return -1;
             }
 

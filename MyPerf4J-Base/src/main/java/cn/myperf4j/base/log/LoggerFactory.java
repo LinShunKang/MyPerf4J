@@ -1,51 +1,67 @@
 package cn.myperf4j.base.log;
 
-import cn.myperf4j.base.config.MetricsConfig;
-import cn.myperf4j.base.config.ProfilingConfig;
+import cn.myperf4j.base.log.appender.LogAppenderFactory;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
-import static cn.myperf4j.base.constant.PropertyValues.Metrics.NULL_FILE;
-import static cn.myperf4j.base.constant.PropertyValues.Metrics.STDOUT_FILE;
+import static cn.myperf4j.base.constant.PropertyValues.Metrics.DEFAULT_LOG_RESERVE_COUNT;
 
+/**
+ * Created by LinShunkang on 2018/8/25
+ */
 public final class LoggerFactory {
 
-    private static final MetricsConfig METRICS_CONFIG = ProfilingConfig.metricsConfig();
+    private static final LoggerContext CONTEXT = new LoggerContext();
 
-    private static final Map<String, ILogger> LOGGER_MAP = new HashMap<>();
-
-    static {
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            for (ILogger writer : LOGGER_MAP.values()) {
-                writer.preCloseLog();
-            }
-
-            for (ILogger writer : LOGGER_MAP.values()) {
-                writer.closeLog();
-            }
-        }));
-    }
+    private static final ConcurrentMap<Class<?>, Logger> CLASS_LOGGER_MAP = new ConcurrentHashMap<>(64);
 
     private LoggerFactory() {
         //empty
     }
 
-    public static synchronized ILogger getLogger(String logFile) {
-        logFile = logFile.trim();
-        if (logFile.equalsIgnoreCase(NULL_FILE)) {
-            return new NullLogger();
-        } else if (logFile.equalsIgnoreCase(STDOUT_FILE)) {
-            return new StdoutLogger();
+    public static Logger getLogger(Class<?> clazz) {
+        Objects.requireNonNull(clazz, "clazz is null");
+        final Logger cached = CLASS_LOGGER_MAP.get(clazz);
+        if (cached != null) {
+            return cached;
         }
+        return CLASS_LOGGER_MAP.computeIfAbsent(clazz, c -> new Logger(resolveLoggerName(c), CONTEXT));
+    }
 
-        ILogger logger = LOGGER_MAP.get(logFile);
-        if (logger != null) {
-            return logger;
-        }
+    private static String resolveLoggerName(Class<?> clazz) {
+        final String fullName = clazz.getName();
+        final int dotIdx = fullName.lastIndexOf('.');
+        return dotIdx >= 0 ? fullName.substring(dotIdx + 1) : fullName;
+    }
 
-        logger = new AutoRollingLogger(logFile, METRICS_CONFIG.logRollingTimeUnit(), METRICS_CONFIG.logReserveCount());
-        LOGGER_MAP.put(logFile, logger);
-        return logger;
+    public static void init(String logDir) {
+        init(logDir, DEFAULT_LOG_RESERVE_COUNT);
+    }
+
+    public static void init(String logDir, int reserveFileCount) {
+        CONTEXT.init(logDir, reserveFileCount);
+    }
+
+    public static void setDebugEnable(boolean debugEnable) {
+        CONTEXT.setDebugEnable(debugEnable);
+    }
+
+    public static boolean isDebugEnable() {
+        return CONTEXT.isDebugEnabled();
+    }
+
+    public static void resetToConsole() {
+        CONTEXT.resetToConsole();
+    }
+
+    public static void closeFrameworkLogger() {
+        CONTEXT.closeFrameworkAppenders();
+    }
+
+    public static void closeAll() {
+        CONTEXT.resetToConsole();
+        LogAppenderFactory.closeAll();
     }
 }

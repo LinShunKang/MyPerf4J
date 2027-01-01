@@ -5,7 +5,8 @@ import cn.myperf4j.base.http.HttpRequest;
 import cn.myperf4j.base.http.HttpRespStatus;
 import cn.myperf4j.base.http.HttpResponse;
 import cn.myperf4j.base.io.Bytes;
-import cn.myperf4j.base.util.Logger;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 
 import java.io.IOException;
 import java.util.Base64;
@@ -17,7 +18,6 @@ import static cn.myperf4j.base.config.InfluxDbConfig.DEFAULT_CONNECT_TIMEOUT;
 import static cn.myperf4j.base.config.InfluxDbConfig.DEFAULT_LINGER_MS;
 import static cn.myperf4j.base.config.InfluxDbConfig.DEFAULT_READ_TIMEOUT;
 import static cn.myperf4j.base.http.HttpRespStatus.UNAUTHORIZED;
-import static cn.myperf4j.base.http.HttpStatusClass.INFORMATIONAL;
 import static cn.myperf4j.base.http.HttpStatusClass.SUCCESS;
 import static cn.myperf4j.base.util.StrUtils.isBlank;
 import static cn.myperf4j.base.util.StrUtils.isNotBlank;
@@ -29,6 +29,8 @@ import static java.util.concurrent.TimeUnit.SECONDS;
  * Created by LinShunkang on 2022/02/02
  */
 public final class InfluxDbV2Client extends AbstractInfluxDbClient {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(InfluxDbV2Client.class);
 
     private static final String CLIENT_NAME = "InfluxDbV2Client";
 
@@ -99,7 +101,7 @@ public final class InfluxDbV2Client extends AbstractInfluxDbClient {
                     .build();
             try {
                 final HttpResponse response = httpClient.execute(req);
-                Logger.info("InfluxDbV2Client login response.status=" + response.getStatus());
+                LOGGER.info("login response.status={}", response.getStatus());
 
                 if (response.getStatus().statusClass() == SUCCESS) {
                     final String parsedCookie = extractCookieHeader(response.getHeaders());
@@ -108,10 +110,10 @@ public final class InfluxDbV2Client extends AbstractInfluxDbClient {
                         this.lastSignInFailNano = 0L;
                         return true;
                     }
-                    Logger.warn("InfluxDbV2Client.trySignIn(): Set-Cookie header is missing!");
+                    LOGGER.warn("trySignIn(): Set-Cookie header is missing!");
                 }
             } catch (IOException e) {
-                Logger.error("InfluxDbV2Client.trySignIn(): e=" + e.getMessage(), e);
+                LOGGER.error("trySignIn(): has error!", e);
             }
 
             this.lastSignInFailNano = System.nanoTime();
@@ -146,16 +148,12 @@ public final class InfluxDbV2Client extends AbstractInfluxDbClient {
     @Override
     protected boolean doWrite(Bytes payload, boolean compressed) {
         if (!trySignIn()) {
-            Logger.warn("InfluxDbV2Client try login fails, skip writing metrics!");
+            LOGGER.warn("try login fails, skip writing metrics!");
             return false;
         }
 
         final String usedCookie = this.cookie;
-        final HttpRespStatus status = writeWithCookie(payload, compressed, usedCookie);
-        if (status == null) {
-            return false;
-        }
-
+        final HttpRespStatus status = writeRequest(payload, compressed, usedCookie);
         if (status.statusClass() == SUCCESS) {
             return true;
         }
@@ -163,37 +161,19 @@ public final class InfluxDbV2Client extends AbstractInfluxDbClient {
         if (status.code() == UNAUTHORIZED.code()) {
             invalidateCookie(usedCookie);
             if (trySignIn()) {
-                final HttpRespStatus retryStatus = writeWithCookie(payload, compressed, this.cookie);
-                return retryStatus != null && retryStatus.statusClass() == SUCCESS;
+                final HttpRespStatus retryStatus = writeRequest(payload, compressed, this.cookie);
+                return retryStatus.statusClass() == SUCCESS;
             }
         }
         return false;
     }
 
-    private HttpRespStatus writeWithCookie(Bytes payload, boolean compressed, String sessionCookie) {
+    private HttpRespStatus writeRequest(Bytes payload, boolean compressed, String sessionCookie) {
         final HttpRequest.Builder reqBuilder = new HttpRequest.Builder().url(writeReqUrl);
         if (isNotBlank(sessionCookie)) {
             reqBuilder.header("Cookie", sessionCookie);
         }
-
-        try {
-            final HttpRequest request = applyPayload(reqBuilder, payload, compressed).build();
-            final HttpResponse response = httpClient.execute(request);
-            final HttpRespStatus status = response.getStatus();
-            if (status.statusClass() == SUCCESS) {
-                if (Logger.isDebugEnable()) {
-                    Logger.debug("InfluxDbV2Client.writeWithCookie(): respStatus=" + status.simpleString());
-                }
-            } else if (status.statusClass() != INFORMATIONAL) {
-                Logger.warn("InfluxDbV2Client.writeWithCookie(): respStatus=" + status.simpleString());
-            }
-            return status;
-        } catch (IOException e) {
-            Logger.warn("InfluxDbV2Client.writeWithCookie() catch IOException!", e);
-        } catch (Throwable t) {
-            Logger.error("InfluxDbV2Client.writeWithCookie() catch Exception!", t);
-        }
-        return null;
+        return writeRequest(applyPayload(reqBuilder, payload, compressed).build());
     }
 
     private void invalidateCookie(String staleCookie) {
@@ -226,14 +206,14 @@ public final class InfluxDbV2Client extends AbstractInfluxDbClient {
                 .build();
         try {
             final HttpResponse response = httpClient.execute(req);
-            Logger.info("InfluxDbV2Client sign out response.status=" + response.getStatus());
+            LOGGER.info("sign out response.status={}", response.getStatus());
 
             if (response.getStatus().statusClass() == SUCCESS) {
                 invalidateCookie(curCookie);
                 return true;
             }
         } catch (IOException e) {
-            Logger.error("InfluxDbV2Client.trySignOut(): e=" + e.getMessage(), e);
+            LOGGER.error("trySignOut(): has error!", e);
         }
         return false;
     }

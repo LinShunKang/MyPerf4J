@@ -2,8 +2,9 @@ package cn.myperf4j.core.recorder.tuner;
 
 import cn.myperf4j.base.config.ProfilingConfig;
 import cn.myperf4j.base.config.RecorderConfig;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 import cn.myperf4j.base.metric.MethodMetrics;
-import cn.myperf4j.base.util.Logger;
 import cn.myperf4j.core.recorder.Recorder;
 import cn.myperf4j.core.recorder.RecorderSpec;
 
@@ -11,6 +12,8 @@ import cn.myperf4j.core.recorder.RecorderSpec;
  * Created by LinShunkang on 2026/12/28
  */
 final class RecorderSpecTuner {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(RecorderSpecTuner.class);
 
     private final int methodTagId;
 
@@ -50,15 +53,13 @@ final class RecorderSpecTuner {
         if (curSpec.isFastArray() == fastArray
                 && curSpec.timingArrayCap() == timingArrayCap
                 && curSpec.timingMapCap() == timingMapCap) {
-            if (Logger.isDebugEnable()) {
-                Logger.debug("RecorderSpecTuner [" + methodTagId + "] keep spec: " + curSpec);
-            }
+            LOGGER.debug("[{}] keep spec: {}", methodTagId, curSpec);
             return;
         }
 
         this.targetSpec = new RecorderSpec(fastArray, timingArrayCap, timingMapCap);
-        if (Logger.isDebugEnable()) {
-            Logger.debug("RecorderSpecTuner [" + methodTagId + "] update spec: " + curSpec + " -> " + targetSpec);
+        if (LOGGER.isDebugEnabled()) {
+            LOGGER.debug("[{}] update spec: {} -> {}", methodTagId, curSpec, targetSpec);
         }
     }
 

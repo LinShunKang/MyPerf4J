@@ -16,6 +16,6 @@ public class InfluxLogMethodMetricsExporter extends AbstractLogMethodMetricsExpo
 
     @Override
     public void process(MethodMetrics metrics, long processId, long startMillis, long stopMillis) {
-        logger.log(FORMATTER.format(singletonList(metrics), startMillis, stopMillis).toString(UTF_8));
+        appender.append(FORMATTER.format(singletonList(metrics), startMillis, stopMillis).toString(UTF_8));
     }
 }

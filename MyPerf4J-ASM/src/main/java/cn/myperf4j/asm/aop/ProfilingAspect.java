@@ -1,6 +1,7 @@
 package cn.myperf4j.asm.aop;
 
-import cn.myperf4j.base.util.Logger;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 import cn.myperf4j.core.MethodTagMaintainer;
 import cn.myperf4j.core.recorder.Recorder;
 import cn.myperf4j.core.recorder.RecorderMaintainer;
@@ -11,6 +12,8 @@ import java.lang.reflect.Method;
  * Created by LinShunkang on 2018/4/15
  */
 public final class ProfilingAspect {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(ProfilingAspect.class);
 
     private static final MethodTagMaintainer METHOD_TAG_MAINTAINER = MethodTagMaintainer.getInstance();
 
@@ -28,7 +31,7 @@ public final class ProfilingAspect {
                 recorder.recordTime(startNanos, System.nanoTime());
             }
         } catch (Throwable t) {
-            Logger.error("ProfilingAspect.profiling(" + startNanos + ", " + methodTagId + ")", t);
+            LOGGER.error("profiling({}, {})", startNanos, methodTagId, t);
         }
     }
 
@@ -41,7 +44,7 @@ public final class ProfilingAspect {
                 recorder.recordTime(startNanos, System.nanoTime());
             }
         } catch (Throwable t) {
-            Logger.error("ProfilingAspect.profiling(" + startNanos + ", " + method + ")", t);
+            LOGGER.error("profiling({}, {})", startNanos, method, t);
         }
     }
 

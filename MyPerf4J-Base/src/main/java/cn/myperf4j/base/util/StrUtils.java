@@ -72,6 +72,14 @@ public final class StrUtils {
         return !isBlank(str);
     }
 
+    public static String defaultIfEmpty(String str, String defaultValue) {
+        return isEmpty(str) ? defaultValue : str;
+    }
+
+    public static String defaultIfBlank(String str, String defaultValue) {
+        return isBlank(str) ? defaultValue : str;
+    }
+
     public static boolean isContains(String str, char ch) {
         return isNotEmpty(str) && str.indexOf(ch) >= 0;
     }

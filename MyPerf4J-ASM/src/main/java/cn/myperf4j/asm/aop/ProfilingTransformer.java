@@ -1,6 +1,8 @@
 package cn.myperf4j.asm.aop;
 
-import cn.myperf4j.base.util.Logger;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
+
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
 
@@ -25,6 +27,8 @@ import static org.objectweb.asm.Opcodes.ACC_INTERFACE;
  */
 public class ProfilingTransformer implements ClassFileTransformer {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(ProfilingTransformer.class);
+
     @Override
     public byte[] transform(ClassLoader loader,
                             String className,
@@ -38,8 +42,8 @@ public class ProfilingTransformer implements ClassFileTransformer {
             }
 
             if (isNeedInject(className)) {
-                Logger.info("ProfilingTransformer.transform(" + classLoaderName + ", " + className
-                        + ", classBeingRedefined, protectionDomain, " + classFileBuffer.length + ")...");
+                LOGGER.info("transform({}, {}, classBeingRedefined, protectionDomain, {})...",
+                        classLoaderName, className, classFileBuffer.length);
                 return transformWithClassAdapter(loader, className, classFileBuffer);
             }
 
@@ -47,8 +51,8 @@ public class ProfilingTransformer implements ClassFileTransformer {
                 return transformWithAnnoClassAdapter(loader, className, classFileBuffer);
             }
         } catch (Throwable t) {
-            Logger.error("ProfilingTransformer.transform(" + classLoaderName + ", " + className + ", "
-                    + classBeingRedefined + ", protectionDomain, " + classFileBuffer.length + ")", t);
+            LOGGER.error("transform({}, {}, {}, protectionDomain, {})",
+                    classLoaderName, className, classBeingRedefined, classFileBuffer.length, t);
         }
         return classFileBuffer;
     }

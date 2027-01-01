@@ -170,6 +170,84 @@ public final class DigitUtils {
         return charPos;
     }
 
+    public static int uncheckedGetChars(int i, int index, char[] buf) {
+        int q;
+        int charPos = index;
+
+        boolean negative = i < 0;
+        if (!negative) {
+            i = -i;
+        }
+
+        while (i <= -100) {
+            q = i / 100;
+            charPos -= 2;
+            uncheckedPutPair(buf, charPos, (q * 100) - i);
+            i = q;
+        }
+
+        if (i <= -10) {
+            charPos -= 2;
+            uncheckedPutPair(buf, charPos, -i);
+        } else {
+            uncheckedPutChar(buf, --charPos, '0' - i);
+        }
+
+        if (negative) {
+            uncheckedPutChar(buf, --charPos, '-');
+        }
+        return charPos;
+    }
+
+    public static int uncheckedGetChars(long i, int index, char[] buf) {
+        long q;
+        int charPos = index;
+
+        boolean negative = i < 0;
+        if (!negative) {
+            i = -i;
+        }
+
+        while (i < Integer.MIN_VALUE) {
+            q = i / 100;
+            charPos -= 2;
+            uncheckedPutPair(buf, charPos, (int) ((q * 100) - i));
+            i = q;
+        }
+
+        int q2;
+        int i2 = (int) i;
+        while (i2 <= -100) {
+            q2 = i2 / 100;
+            charPos -= 2;
+            uncheckedPutPair(buf, charPos, (q2 * 100) - i2);
+            i2 = q2;
+        }
+
+        if (i2 <= -10) {
+            charPos -= 2;
+            uncheckedPutPair(buf, charPos, -i2);
+        } else {
+            uncheckedPutChar(buf, --charPos, '0' - i2);
+        }
+
+        if (negative) {
+            uncheckedPutChar(buf, --charPos, '-');
+        }
+        return charPos;
+    }
+
+    public static void uncheckedPutPair(char[] buf, int charPos, int v) {
+        final int packed = DIGITS[v & 0x7f];
+        uncheckedPutChar(buf, charPos, packed & 0xFF);
+        uncheckedPutChar(buf, charPos + 1, packed >> 8);
+    }
+
+    private static void uncheckedPutChar(char[] buf, int charPos, int c) {
+        assert charPos >= 0 && charPos < buf.length;
+        buf[charPos] = (char) c;
+    }
+
     public static int stringSize(int x) {
         int d = 1;
         if (x >= 0) {

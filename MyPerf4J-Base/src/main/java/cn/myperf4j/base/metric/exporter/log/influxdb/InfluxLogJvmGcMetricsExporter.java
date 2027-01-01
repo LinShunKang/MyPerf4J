@@ -16,6 +16,6 @@ public class InfluxLogJvmGcMetricsExporter extends AbstractLogJvmGcMetricsExport
 
     @Override
     public void process(JvmGcMetrics metrics, long processId, long startMillis, long stopMillis) {
-        logger.log(FORMATTER.format(singletonList(metrics), startMillis, stopMillis).toString(UTF_8));
+        appender.append(FORMATTER.format(singletonList(metrics), startMillis, stopMillis).toString(UTF_8));
     }
 }

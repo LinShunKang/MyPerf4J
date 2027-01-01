@@ -1,10 +1,10 @@
 package cn.myperf4j.base.http.server;
 
 import cn.myperf4j.base.http.HttpRequest.Builder;
-import cn.myperf4j.base.http.HttpRespStatus;
 import cn.myperf4j.base.http.HttpResponse;
 import cn.myperf4j.base.http.client.HttpClient;
-import cn.myperf4j.base.util.Logger;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 import cn.myperf4j.base.util.collections.MapUtils;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
@@ -19,12 +19,15 @@ import java.util.concurrent.Executors;
 
 import static cn.myperf4j.base.http.HttpHeaders.defaultHeaders;
 import static cn.myperf4j.base.http.HttpRespStatus.OK;
+import static java.lang.System.currentTimeMillis;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 /**
  * Created by LinShunkang on 2020/07/12
  */
 public class SimpleHttpServerTest {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(SimpleHttpServerTest.class);
 
     private static final String RESP_STR = "Hello, SimpleHttpServer";
 
@@ -38,7 +41,7 @@ public class SimpleHttpServerTest {
             .maxWorkers(64)
             .acceptCnt(1024)
             .dispatcher(request -> {
-                Logger.info(" dispatching...");
+                LOGGER.info("dispatching...");
                 return new HttpResponse(OK, defaultHeaders(), RESP_STR.getBytes(UTF_8));
             })
             .build();
@@ -62,15 +65,14 @@ public class SimpleHttpServerTest {
             for (int i = 0; i < TEST_TIMES; i++) {
                 executor.execute(() -> {
                     try {
-                        long startMillis = System.currentTimeMillis();
-                        final HttpResponse response = httpClient.execute(new Builder()
+                        final long start = currentTimeMillis();
+                        final HttpResponse resp = httpClient.execute(new Builder()
                                 .url("127.0.0.1:" + PORT + "/test")
                                 .get()
                                 .params(MapUtils.of("k1", Collections.singletonList("v1")))
                                 .build());
-                        Logger.info(" Receive response=" + response.getBodyString() +
-                                ", cost=" + (System.currentTimeMillis() - startMillis) + "ms");
-                        Assertions.assertEquals(RESP_STR, response.getBodyString());
+                        LOGGER.info("Receive resp={}, cost={}ms", resp.getBodyString(), currentTimeMillis() - start);
+                        Assertions.assertEquals(RESP_STR, resp.getBodyString());
                     } catch (IOException e) {
                         e.printStackTrace(System.err);
                     } finally {

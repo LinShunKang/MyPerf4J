@@ -1,9 +1,10 @@
 package cn.myperf4j.base.metric.exporter.log.standard;
 
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 import cn.myperf4j.base.metric.JvmFileDescriptorMetrics;
 import cn.myperf4j.base.metric.exporter.log.AbstractLogJvmFileDescMetricsExporter;
 import cn.myperf4j.base.metric.formatter.standard.StdJvmFileDescMetricsFormatter;
-import cn.myperf4j.base.util.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,6 +15,8 @@ import java.util.concurrent.ConcurrentMap;
  * Created by LinShunkang on 2019/11/09
  */
 public class StdLogJvmFileDescMetricsExporter extends AbstractLogJvmFileDescMetricsExporter {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(StdLogJvmFileDescMetricsExporter.class);
 
     private static final StdJvmFileDescMetricsFormatter FORMATTER = new StdJvmFileDescMetricsFormatter();
 
@@ -30,8 +33,7 @@ public class StdLogJvmFileDescMetricsExporter extends AbstractLogJvmFileDescMetr
         if (metricsList != null) {
             metricsList.add(metrics);
         } else {
-            Logger.error("StdLogJvmFileDescMetricsExporter.process(" + processId + ", " + startMillis + ", "
-                    + stopMillis + "): metricsList is null!!!");
+            LOGGER.error("process({}, {}, {}): metricsList is null!", processId, startMillis, stopMillis);
         }
     }
 
@@ -39,10 +41,9 @@ public class StdLogJvmFileDescMetricsExporter extends AbstractLogJvmFileDescMetr
     public void afterProcess(long processId, long startMillis, long stopMillis) {
         final List<JvmFileDescriptorMetrics> metricsList = metricsMap.remove(processId);
         if (metricsList != null) {
-            logger.logAndFlush(FORMATTER.format(metricsList, startMillis, stopMillis));
+            appender.appendAndFlush(FORMATTER.format(metricsList, startMillis, stopMillis));
         } else {
-            Logger.error("StdLogJvmFileDescMetricsExporter.afterProcess(" + processId + ", " + startMillis + ", "
-                    + stopMillis + "): metricsList is null!!!");
+            LOGGER.error("afterProcess({}, {}, {}): metricsList is null!", processId, startMillis, stopMillis);
         }
     }
 }

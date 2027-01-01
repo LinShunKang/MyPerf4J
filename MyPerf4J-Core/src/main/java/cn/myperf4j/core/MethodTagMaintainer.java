@@ -3,7 +3,8 @@ package cn.myperf4j.core;
 import cn.myperf4j.base.MethodTag;
 import cn.myperf4j.base.config.MetricsConfig;
 import cn.myperf4j.base.config.ProfilingConfig;
-import cn.myperf4j.base.util.Logger;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 
 import java.lang.reflect.Method;
 import java.util.concurrent.ConcurrentHashMap;
@@ -16,6 +17,8 @@ import static cn.myperf4j.base.util.TypeDescUtils.getMethodParamsDesc;
  * Created by LinShunkang on 2018/5/20
  */
 public final class MethodTagMaintainer extends AbstractMethodTagMaintainer {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(MethodTagMaintainer.class);
 
     public static final int MAX_METHOD_CNT = 1024 * 32;
 
@@ -48,18 +51,15 @@ public final class MethodTagMaintainer extends AbstractMethodTagMaintainer {
 
     @Override
     public int addMethodTag(MethodTag methodTag) {
-        final int id = index.getAndIncrement();
-        if (id >= MAX_METHOD_CNT) {
-            Logger.warn("MethodTagMaintainer.addMethodTag(" + methodTag + "): id >= MAX_NUM: "
-                    + id + " >= " + MAX_METHOD_CNT + ", ignored!!!");
+        final int methodId = index.getAndIncrement();
+        if (methodId >= MAX_METHOD_CNT) {
+            LOGGER.warn("addMethodTag({}): methodId[{}] >= MAX_NUM[{}], ignored!", methodTag, methodId, MAX_METHOD_CNT);
             return -1;
         }
 
-        methodTagArr.set(id, methodTag);
-        if (Logger.isDebugEnable()) {
-            Logger.debug("MethodTagMaintainer.addMethodTag('" + methodTag.getSimpleDesc() + "'): id=[" + id + "]");
-        }
-        return id;
+        methodTagArr.set(methodId, methodTag);
+        LOGGER.debug("addMethodTag('{}'): methodId=[{}]", methodTag.getSimpleDesc(), methodId);
+        return methodId;
     }
 
     @Override

@@ -1,7 +1,7 @@
 package cn.myperf4j.base.influxdb;
 
 import cn.myperf4j.base.io.Bytes;
-import cn.myperf4j.base.util.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,7 +25,7 @@ public class InfluxDbV2ClientTest {
 
     @BeforeEach
     void setUp() {
-        Logger.setDebugEnable(true);
+        LoggerFactory.setDebugEnable(true);
     }
 
     @Test

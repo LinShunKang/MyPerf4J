@@ -1,6 +1,7 @@
 package cn.myperf4j.base.util.concurrent;
 
-import cn.myperf4j.base.util.Logger;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -14,6 +15,8 @@ import java.util.Set;
  * 该类用于统一管理需要在线程池停止后按序执行的资源关闭回调（如刷空内存批次、关闭客户端会话等）
  */
 public final class ShutdownManager {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(ShutdownManager.class);
 
     private static final Set<Runnable> HOOKS = new LinkedHashSet<>(8);
 
@@ -37,7 +40,7 @@ public final class ShutdownManager {
             try {
                 runnable.run();
             } catch (Throwable t) {
-                Logger.error("ShutdownManager.closeAll()", t);
+                LOGGER.error("closeAll()", t);
             }
         }
     }

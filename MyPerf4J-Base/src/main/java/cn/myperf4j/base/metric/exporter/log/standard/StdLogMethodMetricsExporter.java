@@ -1,9 +1,10 @@
 package cn.myperf4j.base.metric.exporter.log.standard;
 
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 import cn.myperf4j.base.metric.MethodMetrics;
 import cn.myperf4j.base.metric.exporter.log.AbstractLogMethodMetricsExporter;
 import cn.myperf4j.base.metric.formatter.standard.StdMethodMetricsFormatter;
-import cn.myperf4j.base.util.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,6 +15,8 @@ import java.util.concurrent.ConcurrentMap;
  * Created by LinShunkang on 2018/7/11
  */
 public class StdLogMethodMetricsExporter extends AbstractLogMethodMetricsExporter {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(StdLogMethodMetricsExporter.class);
 
     private static final StdMethodMetricsFormatter FORMATTER = new StdMethodMetricsFormatter();
 
@@ -30,8 +33,7 @@ public class StdLogMethodMetricsExporter extends AbstractLogMethodMetricsExporte
         if (metricsList != null) {
             metricsList.add(metrics);
         } else {
-            Logger.error("StdLogMethodMetricsExporter.process(" + processId + ", " + startMillis + ", "
-                    + stopMillis + "): metricsList is null!!!");
+            LOGGER.error("process({}, {}, {}): metricsList is null!", processId, startMillis, stopMillis);
         }
     }
 
@@ -39,10 +41,9 @@ public class StdLogMethodMetricsExporter extends AbstractLogMethodMetricsExporte
     public void afterProcess(long processId, long startMillis, long stopMillis) {
         final List<MethodMetrics> metricsList = metricsMap.remove(processId);
         if (metricsList != null) {
-            logger.logAndFlush(FORMATTER.format(metricsList, startMillis, stopMillis));
+            appender.appendAndFlush(FORMATTER.format(metricsList, startMillis, stopMillis));
         } else {
-            Logger.error("StdLogMethodMetricsExporter.afterProcess(" + processId + ", " + startMillis + ", "
-                    + stopMillis + "): metricsList is null!!!");
+            LOGGER.error("afterProcess({}, {}, {}): metricsList is null!", processId, startMillis, stopMillis);
         }
     }
 }

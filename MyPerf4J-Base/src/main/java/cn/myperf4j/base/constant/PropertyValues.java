@@ -5,7 +5,12 @@ package cn.myperf4j.base.constant;
  */
 public interface PropertyValues {
 
-    String DEFAULT_PRO_FILE = "/data/MyPerf4J/MyPerf4J.properties";
+    interface Basic {
+
+        String DEFAULT_PROPS_FILE = "/data/MyPerf4J/MyPerf4J.properties";
+
+        String DEFAULT_LOG_DIR = "/data/logs/MyPerf4J";
+    }
 
     interface LegacyValues {
 

@@ -3,7 +3,8 @@ package cn.myperf4j.base.http.server;
 import cn.myperf4j.base.http.HttpMethod;
 import cn.myperf4j.base.http.HttpRequest;
 import cn.myperf4j.base.http.HttpResponse;
-import cn.myperf4j.base.util.Logger;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 import cn.myperf4j.base.util.concurrent.ExecutorManager;
 import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpExchange;
@@ -37,6 +38,8 @@ import static java.util.concurrent.TimeUnit.MINUTES;
  */
 public class SimpleHttpServer {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(SimpleHttpServer.class);
+
     private final HttpServer server;
 
     public SimpleHttpServer(Builder builder) {
@@ -63,7 +66,7 @@ public class SimpleHttpServer {
 
     public void startAsync() {
         final InetSocketAddress address = server.getAddress();
-        Logger.info("SimpleHttpServer listen on " + address.getHostName() + ":" + address.getPort());
+        LOGGER.info("SimpleHttpServer listen on {}:{}", address.getHostName(), address.getPort());
         server.start();
     }
 
@@ -105,7 +108,7 @@ public class SimpleHttpServer {
                     responseBody.flush();
                 }
             } catch (Exception e) {
-                Logger.error("DispatchHandler.handle()", e);
+                LOGGER.error("handle(): has error!", e);
             } finally {
                 exchange.close();
             }

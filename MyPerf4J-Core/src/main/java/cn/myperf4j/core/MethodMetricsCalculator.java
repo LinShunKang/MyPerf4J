@@ -3,8 +3,9 @@ package cn.myperf4j.core;
 import cn.myperf4j.base.MethodTag;
 import cn.myperf4j.base.buffer.LongBuf;
 import cn.myperf4j.base.buffer.LongBufPool;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 import cn.myperf4j.base.metric.MethodMetrics;
-import cn.myperf4j.base.util.Logger;
 import cn.myperf4j.core.recorder.Recorder;
 
 import static cn.myperf4j.base.util.NumUtils.parseKey;
@@ -14,6 +15,8 @@ import static cn.myperf4j.base.util.NumUtils.parseValue;
  * Created by LinShunkang on 2018/3/11
  */
 public final class MethodMetricsCalculator {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(MethodMetricsCalculator.class);
 
     private static final ThreadLocal<long[]> LONG_ARR_TL =
             ThreadLocal.withInitial(() -> new long[MethodMetrics.getPercentiles().length]);
@@ -29,8 +32,7 @@ public final class MethodMetricsCalculator {
             final long totalCount = recorder.fillSortedRecords(longBuf);
             return calMetrics(recorder, methodTag, startTime, stopTime, longBuf, totalCount);
         } catch (Exception e) {
-            Logger.error("MethodMetricsCalculator.calMetrics(" + recorder + ", " + methodTag + ", "
-                    + startTime + ", " + stopTime + ")", e);
+            LOGGER.error("calMetrics({}, {}, {}, {})", recorder, methodTag, startTime, stopTime, e);
         }
         return MethodMetrics.getInstance(methodTag, recorder.methodTagId(), startTime, stopTime);
     }

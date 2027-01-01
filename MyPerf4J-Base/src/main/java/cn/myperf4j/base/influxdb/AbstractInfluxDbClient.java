@@ -7,21 +7,23 @@ import cn.myperf4j.base.http.HttpRespStatus;
 import cn.myperf4j.base.http.HttpResponse;
 import cn.myperf4j.base.http.client.HttpClient;
 import cn.myperf4j.base.io.Bytes;
-import cn.myperf4j.base.util.Logger;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 import cn.myperf4j.base.util.concurrent.ShutdownManager;
 import cn.myperf4j.base.util.io.GzipUtils;
 import cn.myperf4j.base.util.lang.BytesUtils;
 
-import java.io.IOException;
-
 import static cn.myperf4j.base.http.HttpStatusClass.INFORMATIONAL;
 import static cn.myperf4j.base.http.HttpStatusClass.SUCCESS;
 import static java.lang.Math.max;
+import static java.lang.System.currentTimeMillis;
 
 /**
  * Created by LinShunkang on 2026/12/27
  */
 public abstract class AbstractInfluxDbClient implements InfluxDbClient {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(AbstractInfluxDbClient.class);
 
     protected static final int MIN_COMPRESS_BYTES = 1024;
 
@@ -58,7 +60,7 @@ public abstract class AbstractInfluxDbClient implements InfluxDbClient {
         try {
             return compressAndWrite(content);
         } catch (Throwable t) {
-            Logger.error(clientName + ".writeMetricsSync() catch Exception!", t);
+            LOGGER.error("{}.writeMetricsSync() catch Exception!", clientName, t);
         }
         return false;
     }
@@ -71,6 +73,30 @@ public abstract class AbstractInfluxDbClient implements InfluxDbClient {
 
     protected abstract boolean doWrite(Bytes payload, boolean compressed);
 
+    protected final HttpRespStatus writeRequest(HttpRequest request) {
+        try {
+            final long start = currentTimeMillis();
+            final int reqLen = request.getBody().length();
+            final HttpResponse response = httpClient.execute(request);
+            final HttpRespStatus status = response.getStatus();
+            final String statusDesc = status.simpleString();
+            final long elapsed = currentTimeMillis() - start;
+            if (status.statusClass() == SUCCESS) {
+                if (LOGGER.isDebugEnabled()) {
+                    LOGGER.debug("{}.writeRequest(): reqLen={}, status={}, cost {}ms",
+                            clientName, reqLen, statusDesc, elapsed);
+                }
+            } else if (status.statusClass() != INFORMATIONAL) {
+                LOGGER.warn("{}.writeRequest(): reqLen={}, status={}, cost {}ms",
+                        clientName, reqLen, statusDesc, elapsed);
+            }
+            return status;
+        } catch (Throwable t) {
+            LOGGER.error("{}.writeRequest(): has error!", clientName, t);
+            return new HttpRespStatus(600, t.getMessage());
+        }
+    }
+
     @Override
     public final boolean writeMetricsAsync(Bytes content) {
         if (BytesUtils.isEmpty(content)) {
@@ -80,7 +106,7 @@ public abstract class AbstractInfluxDbClient implements InfluxDbClient {
         try {
             return accumulator.append(content);
         } catch (Throwable t) {
-            Logger.error(clientName + ".writeMetricsAsync(): t=" + t.getMessage(), t);
+            LOGGER.error("{}.writeMetricsAsync(): has error!", clientName, t);
         }
         return false;
     }
@@ -99,30 +125,6 @@ public abstract class AbstractInfluxDbClient implements InfluxDbClient {
 
     protected boolean doClose() {
         return true;
-    }
-
-    protected final boolean writeRequest(HttpRequest request) {
-        try {
-            final HttpResponse response = httpClient.execute(request);
-            final HttpRespStatus status = response.getStatus();
-            if (status.statusClass() == SUCCESS) {
-                if (Logger.isDebugEnable()) {
-                    final int contentLen = request.getBody().length();
-                    final String statusDesc = status.simpleString();
-                    Logger.debug(clientName + ".writeRequest(): contentLen=" + contentLen + ", status=" + statusDesc);
-                }
-                return true;
-            }
-
-            if (status.statusClass() != INFORMATIONAL) {
-                Logger.warn(clientName + ".writeRequest(): respStatus=" + status.simpleString());
-            }
-        } catch (IOException e) {
-            Logger.warn(clientName + ".writeRequest() catch IOException!", e);
-        } catch (Throwable t) {
-            Logger.error(clientName + ".writeRequest() catch Exception!", t);
-        }
-        return false;
     }
 
     @VisibleForTesting

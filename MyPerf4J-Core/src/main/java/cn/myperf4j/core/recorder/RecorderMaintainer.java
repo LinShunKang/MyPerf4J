@@ -4,9 +4,10 @@ import cn.myperf4j.base.MethodTag;
 import cn.myperf4j.base.Scheduler;
 import cn.myperf4j.base.annotation.VisibleForTesting;
 import cn.myperf4j.base.config.RecorderConfig;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 import cn.myperf4j.base.metric.MethodMetrics;
 import cn.myperf4j.base.metric.exporter.MethodMetricsExporter;
-import cn.myperf4j.base.util.Logger;
 import cn.myperf4j.base.util.concurrent.ExecutorManager;
 import cn.myperf4j.core.MethodTagMaintainer;
 import cn.myperf4j.core.recorder.tuner.AdaptiveRecorderTuner;
@@ -34,6 +35,8 @@ import static java.util.concurrent.TimeUnit.MILLISECONDS;
  * Created by LinShunkang on 2018/4/25
  */
 public final class RecorderMaintainer implements Scheduler {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(RecorderMaintainer.class);
 
     private static final RecorderMaintainer INSTANCE = new RecorderMaintainer();
 
@@ -123,7 +126,7 @@ public final class RecorderMaintainer implements Scheduler {
     public void run(long lastTimeSliceStartTime, long millisTimeSlice) {
         try {
             if (!initialized) {
-                Logger.warn("AbstractRecorderMaintainer.run(long, long): is not initialized!");
+                LOGGER.warn("run({}, {}): is not initialized!", lastTimeSliceStartTime, millisTimeSlice);
                 return;
             }
 
@@ -131,7 +134,7 @@ public final class RecorderMaintainer implements Scheduler {
             final ExportMetricsTask task = new ExportMetricsTask(metricsExporter, lastRecorders, recorderTuner);
             backgroundExecutor.schedule(task, 10, MILLISECONDS);
         } catch (Exception e) {
-            Logger.error("RecorderMaintainer.run(long, long) error", e);
+            LOGGER.error("run({}, {}): has error!", lastTimeSliceStartTime, millisTimeSlice, e);
         } finally {
             tryDiscardDelayTask();
         }
@@ -147,15 +150,13 @@ public final class RecorderMaintainer implements Scheduler {
         return last;
     }
 
-    private Recorders nextRecorders(long lastTimeSliceStartTime, long millTimeSlice) {
+    private Recorders nextRecorders(long lastTimeSliceStartTime, long millisTimeSlice) {
         curIndex = (curIndex + 1) % recordersList.size();
-        if (Logger.isDebugEnable()) {
-            Logger.debug("RecorderMaintainer.nextRecorders(long, long) curIndex=" + curIndex);
-        }
+        LOGGER.debug("nextRecorders({}, {}) curIndex={}", lastTimeSliceStartTime, millisTimeSlice, curIndex);
 
         final Recorders next = recordersList.get(curIndex);
-        next.setStartTime(lastTimeSliceStartTime + millTimeSlice);
-        next.setStopTime(lastTimeSliceStartTime + 2 * millTimeSlice);
+        next.setStartTime(lastTimeSliceStartTime + millisTimeSlice);
+        next.setStopTime(lastTimeSliceStartTime + 2 * millisTimeSlice);
         next.setWriting(true);
         next.resetIfNeeded();
         return next;
@@ -165,8 +166,7 @@ public final class RecorderMaintainer implements Scheduler {
         final BlockingQueue<Runnable> queue = backgroundExecutor.getQueue();
         if (queue.size() >= MAX_DELAY_TASKS) {
             queue.poll();
-            Logger.warn("RecorderMaintainer.tryDiscardDelayTask the backgroundExecutor delay task count reach " +
-                    MAX_DELAY_TASKS + ", so discard oldest one!");
+            LOGGER.warn("tryDiscardDelayTask(): the delay task count reach {}, so discard oldest!", MAX_DELAY_TASKS);
         }
     }
 
@@ -180,6 +180,8 @@ public final class RecorderMaintainer implements Scheduler {
     }
 
     private static final class ExportMetricsTask implements Runnable {
+
+        private static final Logger LOGGER = LoggerFactory.getLogger(ExportMetricsTask.class);
 
         private final MethodTagMaintainer methodTagMaintainer;
 
@@ -201,8 +203,8 @@ public final class RecorderMaintainer implements Scheduler {
         @Override
         public void run() {
             if (lastRecorders.isWriting()) {
-                Logger.warn("ExportMetricsTask.run() the lastRecorders is writing! " +
-                        "Please increase `" + TIME_SLICE_METHOD + "` or `" + BACKUP_COUNT + "`!P1");
+                LOGGER.warn("run() the lastRecorders is writing! Please increase `{}` or `{}`!P1",
+                        TIME_SLICE_METHOD, BACKUP_COUNT);
                 return;
             }
 
@@ -215,8 +217,8 @@ public final class RecorderMaintainer implements Scheduler {
                 final int actualSize = methodTagMaintainer.getMethodTagCount();
                 for (int id = 0; id < actualSize; ++id) {
                     if (lastRecorders.isWriting()) {
-                        Logger.warn("ExportMetricsTask.run() the lastRecorders is writing! " +
-                                "Please increase `" + TIME_SLICE_METHOD + "` or `" + BACKUP_COUNT + "`!P2");
+                        LOGGER.warn("run() the lastRecorders is writing! Please increase `{}` or `{}`!P2",
+                                TIME_SLICE_METHOD, BACKUP_COUNT);
                         break;
                     }
 
@@ -234,12 +236,12 @@ public final class RecorderMaintainer implements Scheduler {
                     metricsExporter.process(metrics, epochStartMillis, epochStartMillis, epochEndMillis);
                 }
             } catch (Throwable t) {
-                Logger.error("ExportMetricsTask.run() error", t);
+                LOGGER.error("run(): has error!", t);
             } finally {
                 metricsExporter.afterProcess(epochStartMillis, epochStartMillis, epochEndMillis);
                 recorderTuner.reconcileOrReset(lastRecorders);
-                if (Logger.isDebugEnable()) {
-                    Logger.debug("ExportMetricsTask.run() finished, cost: " + (currentTimeMillis() - start) + "ms");
+                if (LOGGER.isDebugEnabled()) {
+                    LOGGER.debug("run(): finished, cost: {}ms", currentTimeMillis() - start);
                 }
             }
         }

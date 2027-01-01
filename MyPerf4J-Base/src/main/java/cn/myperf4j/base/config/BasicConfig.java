@@ -5,8 +5,12 @@ import cn.myperf4j.base.util.StrUtils;
 import static cn.myperf4j.base.config.MyProperties.getBoolean;
 import static cn.myperf4j.base.config.MyProperties.getStr;
 import static cn.myperf4j.base.constant.PropertyKeys.Basic.APP_NAME;
-import static cn.myperf4j.base.constant.PropertyKeys.Basic.PROPERTIES_FILE_DIR;
 import static cn.myperf4j.base.constant.PropertyKeys.Basic.DEBUG;
+import static cn.myperf4j.base.constant.PropertyKeys.Basic.LOG_DIR;
+import static cn.myperf4j.base.constant.PropertyKeys.Basic.PROPERTIES_FILE_DIR;
+import static cn.myperf4j.base.constant.PropertyValues.Basic.DEFAULT_LOG_DIR;
+import static cn.myperf4j.base.util.StrUtils.defaultIfBlank;
+import static cn.myperf4j.base.util.StrUtils.trimToEmpty;
 
 /**
  * Created by LinShunkang on 2020/05/24
@@ -18,6 +22,8 @@ public class BasicConfig {
     private String configFileDir;
 
     private boolean debug;
+
+    private String logDir;
 
     public String appName() {
         return appName;
@@ -46,8 +52,12 @@ public class BasicConfig {
         this.debug = debug;
     }
 
-    public String sysProfilingParamsFile() {
-        return configFileDir + "." + appName + "_SysGenProfilingFile";
+    public String logDir() {
+        return logDir;
+    }
+
+    public void logDir(String logDir) {
+        this.logDir = defaultIfBlank(trimToEmpty(logDir), DEFAULT_LOG_DIR);
     }
 
     @Override
@@ -56,6 +66,7 @@ public class BasicConfig {
                 "appName='" + appName + '\'' +
                 ", configFileDir='" + configFileDir + '\'' +
                 ", debug=" + debug +
+                ", logDir='" + logDir + '\'' +
                 '}';
     }
 
@@ -67,8 +78,9 @@ public class BasicConfig {
 
         BasicConfig config = new BasicConfig();
         config.appName(appName);
-        config.debug(getBoolean(DEBUG, false));
         config.configFileDir(getStr(PROPERTIES_FILE_DIR));
+        config.debug(getBoolean(DEBUG, false));
+        config.logDir(getStr(LOG_DIR, DEFAULT_LOG_DIR));
         return config;
     }
 }

@@ -2,10 +2,11 @@ package cn.myperf4j.base.metric.exporter.http.influxdb;
 
 import cn.myperf4j.base.influxdb.InfluxDbClient;
 import cn.myperf4j.base.influxdb.InfluxDbClientFactory;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 import cn.myperf4j.base.metric.JvmCompilationMetrics;
 import cn.myperf4j.base.metric.exporter.JvmCompilationMetricsExporter;
 import cn.myperf4j.base.metric.formatter.influxdb.InfluxJvmCompilationMetricsFormatter;
-import cn.myperf4j.base.util.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,6 +17,8 @@ import java.util.concurrent.ConcurrentMap;
  * Created by LinShunkang on 2020/05/23
  */
 public class InfluxHttpJvmCompilationMetricsExporter implements JvmCompilationMetricsExporter {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(InfluxHttpJvmCompilationMetricsExporter.class);
 
     private static final InfluxJvmCompilationMetricsFormatter FORMATTER = new InfluxJvmCompilationMetricsFormatter();
 
@@ -34,8 +37,7 @@ public class InfluxHttpJvmCompilationMetricsExporter implements JvmCompilationMe
         if (metricsList != null) {
             metricsList.add(metrics);
         } else {
-            Logger.error("InfluxHttpJvmCompilationMetricsExporter.process(" + processId + ", " + startMillis
-                    + ", " + stopMillis + "): metricsList is null!!!");
+            LOGGER.error("process({}, {}, {}): metricsList is null!", processId, startMillis, stopMillis);
         }
     }
 
@@ -45,8 +47,7 @@ public class InfluxHttpJvmCompilationMetricsExporter implements JvmCompilationMe
         if (metricsList != null) {
             CLIENT.writeMetricsAsync(FORMATTER.format(metricsList, startMillis, stopMillis));
         } else {
-            Logger.error("InfluxHttpJvmCompilationMetricsExporter.afterProcess(" + processId + ", " + startMillis
-                    + ", " + stopMillis + "): metricsList is null!!!");
+            LOGGER.error("afterProcess({}, {}, {}): metricsList is null!", processId, startMillis, stopMillis);
         }
     }
 }

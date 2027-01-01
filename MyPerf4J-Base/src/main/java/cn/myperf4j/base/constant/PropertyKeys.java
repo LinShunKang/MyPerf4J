@@ -7,13 +7,15 @@ import cn.myperf4j.base.config.ConfigKey;
  */
 public interface PropertyKeys {
 
-    String PRO_FILE_NAME = "MyPerf4JPropFile";
-
     interface Basic {
+
+        String PROPS_FILE_NAME = "MyPerf4JPropFile";
 
         ConfigKey APP_NAME = ConfigKey.of("app_name", "AppName");
 
         ConfigKey DEBUG = ConfigKey.of("debug", "Debug.PrintDebugLog");
+
+        ConfigKey LOG_DIR = ConfigKey.of("log.dir", "log.dir");
 
         ConfigKey PROPERTIES_FILE_DIR = ConfigKey.of("properties.dir", "MyPerf4JPropDIR");
     }

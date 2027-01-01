@@ -16,6 +16,6 @@ public class InfluxLogJvmMemoryMetricsV3Exporter extends AbstractLogJvmMemoryMet
 
     @Override
     public void process(JvmMemoryMetricsV3 metrics, long processId, long startMillis, long stopMillis) {
-        logger.log(FORMATTER.format(singletonList(metrics), startMillis, stopMillis).toString(UTF_8));
+        appender.append(FORMATTER.format(singletonList(metrics), startMillis, stopMillis).toString(UTF_8));
     }
 }

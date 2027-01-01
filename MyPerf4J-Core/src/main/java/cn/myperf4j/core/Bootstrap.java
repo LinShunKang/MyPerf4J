@@ -14,7 +14,8 @@ import cn.myperf4j.base.http.HttpHeaders;
 import cn.myperf4j.base.http.HttpResponse;
 import cn.myperf4j.base.http.server.Dispatcher;
 import cn.myperf4j.base.http.server.SimpleHttpServer;
-import cn.myperf4j.base.util.Logger;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 import cn.myperf4j.base.util.StrUtils;
 import cn.myperf4j.base.util.concurrent.ExecutorManager;
 import cn.myperf4j.base.util.concurrent.ShutdownManager;
@@ -36,8 +37,8 @@ import static cn.myperf4j.base.config.InfluxDbConfig.loadInfluxDbConfig;
 import static cn.myperf4j.base.config.MetricsConfig.loadMetricsConfig;
 import static cn.myperf4j.base.config.RecorderConfig.loadRecorderConfig;
 import static cn.myperf4j.base.constant.PropertyKeys.Basic.PROPERTIES_FILE_DIR;
-import static cn.myperf4j.base.constant.PropertyKeys.PRO_FILE_NAME;
-import static cn.myperf4j.base.constant.PropertyValues.DEFAULT_PRO_FILE;
+import static cn.myperf4j.base.constant.PropertyKeys.Basic.PROPS_FILE_NAME;
+import static cn.myperf4j.base.constant.PropertyValues.Basic.DEFAULT_PROPS_FILE;
 import static cn.myperf4j.base.constant.PropertyValues.Separator.ELE;
 import static cn.myperf4j.base.constant.PropertyValues.Separator.ELE_KV;
 import static cn.myperf4j.base.http.HttpRespStatus.NOT_FOUND;
@@ -62,100 +63,105 @@ import static java.util.concurrent.TimeUnit.SECONDS;
  */
 public final class Bootstrap {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(Bootstrap.class);
+
     private static boolean initialized;
 
+    private static boolean shutdownHookRegistered;
+
     private Bootstrap() {
+        //empty
     }
 
     public static synchronized boolean initial() {
         try {
             if (initialized) {
-                Logger.warn("Bootstrap is already initialized.");
+                LOGGER.warn("Bootstrap is already initialized.");
                 return true;
             }
 
-            Logger.info("Thanks sincerely for using MyPerf4J.");
+            LOGGER.info("Thanks sincerely for using MyPerf4J.");
             if (!(initialized = doInitial())) {
-                Logger.error("Bootstrap doInitial() FAILURE!");
+                LOGGER.error("Bootstrap doInitial() FAILURE!");
                 return false;
             }
 
             printBannerText();
-            Logger.info("Bootstrap doInitial() SUCCESS!");
+            LOGGER.info("Bootstrap doInitial() SUCCESS!");
             return true;
         } catch (Exception e) {
-            Logger.error("Bootstrap.initial()", e);
+            LOGGER.error("initial()", e);
         }
         return false;
     }
 
     private static boolean doInitial() {
         if (!initProperties()) {
-            Logger.error("Bootstrap initProperties() FAILURE!");
+            LOGGER.error("Bootstrap initProperties() FAILURE!");
             return false;
         }
 
         if (!initProfilingConfig()) {
-            Logger.error("Bootstrap initProfilingConfig() FAILURE!");
+            LOGGER.error("Bootstrap initProfilingConfig() FAILURE!");
             return false;
         }
 
         if (!initLogger()) {
-            Logger.error("Bootstrap initLogger() FAILURE!");
-            return false;
-        }
-
-        if (!initPackageFilter()) {
-            Logger.error("Bootstrap initPackageFilter() FAILURE!");
-            return false;
-        }
-
-        if (!initClassLoaderFilter()) {
-            Logger.error("Bootstrap initClassLoaderFilter() FAILURE!");
-            return false;
-        }
-
-        if (!initAnnotationFilter()) {
-            Logger.error("Bootstrap initAnnotationFilter() FAILURE!");
-            return false;
-        }
-
-        if (!initMethodFilter()) {
-            Logger.error("Bootstrap initMethodFilter() FAILURE!");
-            return false;
-        }
-
-        if (!initClassLevelMapping()) {
-            Logger.error("Bootstrap initClassLevelMapping() FAILURE!");
+            LOGGER.error("Bootstrap initLogger() FAILURE!");
             return false;
         }
 
         if (!initShutDownHook()) {
-            Logger.error("Bootstrap initShutDownHook() FAILURE!");
+            LOGGER.error("Bootstrap initShutDownHook() FAILURE!");
+            return false;
+        }
+
+        if (!initPackageFilter()) {
+            LOGGER.error("Bootstrap initPackageFilter() FAILURE!");
+            return false;
+        }
+
+        if (!initClassLoaderFilter()) {
+            LOGGER.error("Bootstrap initClassLoaderFilter() FAILURE!");
+            return false;
+        }
+
+        if (!initAnnotationFilter()) {
+            LOGGER.error("Bootstrap initAnnotationFilter() FAILURE!");
+            return false;
+        }
+
+        if (!initMethodFilter()) {
+            LOGGER.error("Bootstrap initMethodFilter() FAILURE!");
+            return false;
+        }
+
+        if (!initClassLevelMapping()) {
+            LOGGER.error("Bootstrap initClassLevelMapping() FAILURE!");
             return false;
         }
 
         if (!initScheduler()) {
-            Logger.error("Bootstrap initScheduler() FAILURE!");
+            LOGGER.error("Bootstrap initScheduler() FAILURE!");
             return false;
         }
 
         if (!initHttpServer()) {
-            Logger.error("Bootstrap initHttpServer() FAILURE!");
+            LOGGER.error("Bootstrap initHttpServer() FAILURE!");
             return false;
         }
         return true;
     }
 
     private static boolean initProperties() {
-        final String configFilePath = System.getProperty(PRO_FILE_NAME, DEFAULT_PRO_FILE);
+        final String configFilePath = System.getProperty(PROPS_FILE_NAME, DEFAULT_PROPS_FILE);
         try (InputStream in = Files.newInputStream(Paths.get(configFilePath))) {
             final Properties properties = new Properties();
             properties.load(in);
             properties.put(PROPERTIES_FILE_DIR.key(), parseConfigFileDir(configFilePath));
             return MyProperties.initial(properties);
         } catch (IOException e) {
-            Logger.error("Bootstrap.initProperties()", e);
+            LOGGER.error("initProperties()", e);
         }
         return false;
     }
@@ -175,19 +181,39 @@ public final class Bootstrap {
             ProfilingConfig.httpServerConfig(loadHttpServerConfig());
             return true;
         } catch (Exception e) {
-            Logger.error("Bootstrap.initProfilingConfig()", e);
+            LOGGER.error("initProfilingConfig()", e);
         }
         return false;
     }
 
     private static boolean initLogger() {
         try {
-            Logger.setDebugEnable(ProfilingConfig.basicConfig().debug());
+            LoggerFactory.setDebugEnable(ProfilingConfig.basicConfig().debug());
+            LoggerFactory.init(ProfilingConfig.basicConfig().logDir());
             return true;
         } catch (Exception e) {
-            Logger.error("Bootstrap.initLogger()", e);
+            LOGGER.error("initLogger()", e);
         }
         return false;
+    }
+
+    private static boolean initShutDownHook() {
+        if (shutdownHookRegistered) {
+            return true;
+        }
+
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            LOGGER.info("ENTER ShutdownHook...");
+            try {
+                ExecutorManager.stopAll(6, SECONDS);
+                ShutdownManager.closeAll();
+            } finally {
+                LOGGER.info("EXIT ShutdownHook...");
+                LoggerFactory.closeAll();
+            }
+        }, "MyPerf4J-ShutdownHook"));
+        shutdownHookRegistered = true;
+        return true;
     }
 
     private static boolean initPackageFilter() {
@@ -197,7 +223,7 @@ public final class Bootstrap {
             ProfilingFilter.addAllExcludePackage(splitAsList(filterConfig.excludePackages(), ELE));
             return true;
         } catch (Exception e) {
-            Logger.error("Bootstrap.initPackageFilter()", e);
+            LOGGER.error("initPackageFilter()", e);
         }
         return false;
     }
@@ -209,7 +235,7 @@ public final class Bootstrap {
             excludeList.forEach(ProfilingFilter::addExcludeClassLoader);
             return true;
         } catch (Exception e) {
-            Logger.error("Bootstrap.initClassLoaderFilter()", e);
+            LOGGER.error("initClassLoaderFilter()", e);
         }
         return false;
     }
@@ -222,7 +248,7 @@ public final class Bootstrap {
             ProfilingFilter.addAllAnnotationScanPackages(splitAsList(filterConfig.annotationScanPackages(), ELE));
             return true;
         } catch (Exception e) {
-            Logger.error("Bootstrap.initAnnotationFilter()", e);
+            LOGGER.error("initAnnotationFilter()", e);
         }
         return false;
     }
@@ -234,7 +260,7 @@ public final class Bootstrap {
             excludeList.forEach(ProfilingFilter::addExcludeMethods);
             return true;
         } catch (Exception e) {
-            Logger.error("Bootstrap.initMethodFilter()", e);
+            LOGGER.error("initMethodFilter()", e);
         }
         return false;
     }
@@ -245,21 +271,21 @@ public final class Bootstrap {
             final MetricsConfig metricsConfig = ProfilingConfig.metricsConfig();
             final String levelMappings = metricsConfig.classLevelMapping();
             if (StrUtils.isBlank(levelMappings)) {
-                Logger.info("ClassLevelMapping is blank, so use default mappings.");
+                LOGGER.info("ClassLevelMapping is blank, so use default mappings.");
                 return true;
             }
 
             for (String mappingPair : splitAsList(levelMappings, ELE)) {
                 final List<String> pairs = splitAsList(mappingPair, ELE_KV);
                 if (pairs.size() != 2) {
-                    Logger.warn("MethodLevelMapping is not correct: " + mappingPair);
+                    LOGGER.warn("MethodLevelMapping is not correct: {}", mappingPair);
                     continue;
                 }
                 LevelMappingFilter.putLevelMapping(pairs.get(0), getMappingExpList(pairs.get(1)));
             }
             return true;
         } catch (Exception e) {
-            Logger.error("Bootstrap.initClassLevelMapping()", e);
+            LOGGER.error("initClassLevelMapping()", e);
         }
         return false;
     }
@@ -270,19 +296,6 @@ public final class Bootstrap {
         return splitAsList(expStr, Separator.ARR_ELE);
     }
 
-    private static boolean initShutDownHook() {
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            Logger.info("ENTER ShutdownHook...");
-            try {
-                ExecutorManager.stopAll(6, SECONDS);
-                ShutdownManager.closeAll();
-            } finally {
-                Logger.info("EXIT ShutdownHook...");
-            }
-        }));
-        return true;
-    }
-
     private static boolean initScheduler() {
         try {
             final MetricsConfig config = ProfilingConfig.metricsConfig();
@@ -290,7 +303,7 @@ public final class Bootstrap {
             LightWeightScheduler.dispatchScheduleTask(buildJvmMetricsScheduler(), config.jvmMilliTimeSlice());
             return true;
         } catch (Exception e) {
-            Logger.error("Bootstrap.initScheduler()", e);
+            LOGGER.error("initScheduler()", e);
         }
         return false;
     }
@@ -330,7 +343,7 @@ public final class Bootstrap {
             server.startAsync();
             return true;
         } catch (Exception e) {
-            Logger.error("Bootstrap.initHttpServer()", e);
+            LOGGER.error("initHttpServer()", e);
         }
         return false;
     }
@@ -338,13 +351,13 @@ public final class Bootstrap {
     private static int choseHttpServerPort(final HttpServerConfig config) {
         final int preferencePort = config.getPreferencePort();
         if (isPortAvailable(preferencePort)) {
-            Logger.info("Use " + preferencePort + " as HttpServer port.");
+            LOGGER.info("Use {} as HttpServer port.", preferencePort);
             return preferencePort;
         }
 
         for (int port = config.getMinPort(); port < config.getMaxPort(); port++) {
             if (isPortAvailable(port)) {
-                Logger.info("Use " + port + " as HttpServer port.");
+                LOGGER.info("Use {} as HttpServer port.", port);
                 return port;
             }
         }
@@ -354,7 +367,7 @@ public final class Bootstrap {
     private static Dispatcher getHttpServerDispatch() {
         return request -> {
             if ("/switch/debugMode".equals(request.getPath())) {
-                Logger.setDebugEnable(request.getBoolParam("enable"));
+                LoggerFactory.setDebugEnable(request.getBoolParam("enable"));
             } else {
                 return new HttpResponse(NOT_FOUND, new HttpHeaders(0), "");
             }
@@ -363,12 +376,14 @@ public final class Bootstrap {
     }
 
     private static void printBannerText() {
-        Logger.info(LINE_SEPARATOR +
-                "    __  ___      ____            ______ __      __" + LINE_SEPARATOR +
-                "   /  |/  /_  __/ __ \\___  _____/ __/ // /     / /" + LINE_SEPARATOR +
-                "  / /|_/ / / / / /_/ / _ \\/ ___/ /_/ // /___  / / " + LINE_SEPARATOR +
-                " / /  / / /_/ / ____/  __/ /  / __/__  __/ /_/ /  " + LINE_SEPARATOR +
-                "/_/  /_/\\__, /_/    \\___/_/  /_/    /_/  \\____/   " + LINE_SEPARATOR +
-                "       /____/                                     v" + Version.getVersion() + LINE_SEPARATOR);
+        final String version = Version.getVersion();
+        final String versionTag = StrUtils.isBlank(version) ? "" : "  (v" + version + ")";
+        System.out.println(LINE_SEPARATOR +
+                "     __  ___          ____                  ______  __ __        __" + LINE_SEPARATOR +
+                "    /  |/  / __  __  / __ \\  ___    _____  / ____/ / // /       / /" + LINE_SEPARATOR +
+                "   / /|_/ / / / / / / /_/ / / _ \\  / ___/ / /__   / // /_  __  / /" + LINE_SEPARATOR +
+                "  / /  / / / /_/ / / ____/ / ___/ / /    / ___/  /__  __/ / /_/ /" + LINE_SEPARATOR +
+                " /_/  /_/  \\__, / /_/      \\___/ /_/    /_/        /_/    \\____/" + LINE_SEPARATOR +
+                "          /____/  :: High-Performance Java APM ::" + versionTag + LINE_SEPARATOR);
     }
 }

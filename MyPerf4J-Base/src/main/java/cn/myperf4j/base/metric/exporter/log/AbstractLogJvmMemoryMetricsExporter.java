@@ -1,16 +1,17 @@
 package cn.myperf4j.base.metric.exporter.log;
 
 import cn.myperf4j.base.config.ProfilingConfig;
-import cn.myperf4j.base.log.ILogger;
-import cn.myperf4j.base.log.LoggerFactory;
+import cn.myperf4j.base.log.appender.LogAppender;
 import cn.myperf4j.base.metric.exporter.JvmMemoryMetricsExporter;
+
+import static cn.myperf4j.base.log.appender.LogAppenderFactory.getAppender;
 
 /**
  * Created by LinShunkang on 2018/8/25
  */
 public abstract class AbstractLogJvmMemoryMetricsExporter implements JvmMemoryMetricsExporter {
 
-    protected ILogger logger = LoggerFactory.getLogger(ProfilingConfig.metricsConfig().memoryMetricsFile());
+    protected final LogAppender appender = getAppender(ProfilingConfig.metricsConfig().memoryMetricsFile());
 
     @Override
     public void beforeProcess(long processId, long startMillis, long stopMillis) {
@@ -19,6 +20,6 @@ public abstract class AbstractLogJvmMemoryMetricsExporter implements JvmMemoryMe
 
     @Override
     public void afterProcess(long processId, long startMillis, long stopMillis) {
-        logger.flushLog();
+        appender.flush();
     }
 }

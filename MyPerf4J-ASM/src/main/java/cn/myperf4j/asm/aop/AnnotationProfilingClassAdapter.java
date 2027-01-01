@@ -1,13 +1,13 @@
 package cn.myperf4j.asm.aop;
 
 import cn.myperf4j.base.config.ProfilingFilter;
-import cn.myperf4j.base.util.Logger;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 import cn.myperf4j.base.util.TypeDescUtils;
 import org.objectweb.asm.AnnotationVisitor;
 import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.MethodVisitor;
 
-import java.util.Arrays;
 import java.util.Objects;
 import java.util.Set;
 
@@ -19,6 +19,8 @@ import static cn.myperf4j.base.config.ProfilingFilter.isNeedInjectAnnotation;
  * Created by LinShunkang on 2026/07/05
  */
 public class AnnotationProfilingClassAdapter extends AbstractClassAdapter {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(AnnotationProfilingClassAdapter.class);
 
     private final Set<String> annotatedMethods;
 
@@ -71,9 +73,9 @@ public class AnnotationProfilingClassAdapter extends AbstractClassAdapter {
             return null;
         }
 
-        if (Logger.isDebugEnable()) {
-            Logger.debug("AnnotationProfilingClassAdapter.visitMethod(" + access + ", " + name + ", " + desc + ", "
-                    + signature + ", " + Arrays.toString(exceptions) + "), innerClassName=" + innerClassName);
+        if (LOGGER.isDebugEnabled()) {
+            LOGGER.debug("visitMethod({}, {}, {}, {}, {}), class={}",
+                    access, name, desc, signature, exceptions, innerClassName);
         }
 
         if (isInvocationHandler && isInvocationHandlerMethod(name, desc)) {

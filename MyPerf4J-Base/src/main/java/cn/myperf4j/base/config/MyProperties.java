@@ -1,6 +1,7 @@
 package cn.myperf4j.base.config;
 
-import cn.myperf4j.base.util.Logger;
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
 
 import java.util.Properties;
 
@@ -10,6 +11,8 @@ import static cn.myperf4j.base.util.StrUtils.trimToEmpty;
  * Created by LinShunkang on 2018/4/9
  */
 public final class MyProperties {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(MyProperties.class);
 
     private static Properties properties;
 
@@ -102,7 +105,7 @@ public final class MyProperties {
         try {
             return Integer.valueOf(result);
         } catch (Exception e) {
-            Logger.error("MyProperties.getInt(" + key + ")", e);
+            LOGGER.error("getInt({})", key, e);
         }
         return null;
     }
@@ -116,7 +119,7 @@ public final class MyProperties {
         try {
             return Integer.parseInt(result);
         } catch (Exception e) {
-            Logger.error("MyProperties.getInt(" + key + ", " + defaultValue + ")", e);
+            LOGGER.error("getInt({}, {})", key, defaultValue, e);
         }
         return defaultValue;
     }
@@ -138,7 +141,7 @@ public final class MyProperties {
         try {
             return Long.valueOf(result);
         } catch (Exception e) {
-            Logger.error("MyProperties.getLong(" + key + ")", e);
+            LOGGER.error("getLong({})", key, e);
         }
         return null;
     }
@@ -152,7 +155,7 @@ public final class MyProperties {
         try {
             return Long.parseLong(result);
         } catch (Exception e) {
-            Logger.error("MyProperties.getLong(" + key + ", " + defaultValue + ")", e);
+            LOGGER.error("getLong({}, {})", key, defaultValue, e);
         }
         return defaultValue;
     }

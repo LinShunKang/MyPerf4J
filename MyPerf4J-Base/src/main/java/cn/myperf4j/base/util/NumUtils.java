@@ -1,11 +1,16 @@
 package cn.myperf4j.base.util;
 
+import cn.myperf4j.base.log.Logger;
+import cn.myperf4j.base.log.LoggerFactory;
+
 import static cn.myperf4j.base.util.StrUtils.isNotBlank;
 
 /**
  * Created by LinShunkang on 2019/11/03
  */
 public final class NumUtils {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(NumUtils.class);
 
     private NumUtils() {
         //empty
@@ -54,9 +59,7 @@ public final class NumUtils {
         try {
             return isNotBlank(str) ? Integer.parseInt(str) : defaultValue;
         } catch (Exception e) {
-            if (Logger.isDebugEnable()) {
-                Logger.debug("NumUtils.parseInt(" + str + ", " + defaultValue + ")", e);
-            }
+            LOGGER.debug("parseInt({}, {})", str, defaultValue, e);
         }
         return defaultValue;
     }
